@@ -1,0 +1,12 @@
+{
+    "rewrites": [
+        {
+            "source": "/api/content",
+            "destination": "/api/content"
+        },
+        {
+            "source": "/(.*)",
+            "destination": "/"
+        }
+    ]
+}
