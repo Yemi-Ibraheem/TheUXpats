@@ -2,16 +2,44 @@ import { useEffect, useState } from 'react';
 import defaultContent from './data/content.json';
 
 function Admin() {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [password, setPassword] = useState('');
+  const [authError, setAuthError] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
+
   const [content, setContent] = useState(defaultContent);
   const [loading, setLoading] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
 
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthLoading(true);
+    setAuthError('');
+    try {
+      const res = await fetch('/api/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password })
+      });
+      const data = await res.json();
+      if (data.authenticated) {
+        setIsAuthenticated(true);
+      } else {
+        setAuthError('Incorrect password.');
+      }
+    } catch {
+      setAuthError('Failed to connect to server.');
+    }
+    setAuthLoading(false);
+  };
+
   useEffect(() => {
+    if (!isAuthenticated) return;
     fetch('/api/content')
       .then(res => res.json())
       .then(data => setContent(data))
       .catch(err => console.error('Failed to load content', err));
-  }, []);
+  }, [isAuthenticated]);
 
   const handleSave = async () => {
     setLoading(true);
@@ -73,6 +101,55 @@ function Admin() {
     marginBottom: '2rem'
   };
 
+  // --- Login Screen ---
+  if (!isAuthenticated) {
+    return (
+      <div className="container" style={{ paddingTop: '15rem', paddingBottom: '5rem', maxWidth: '420px' }}>
+        <div style={{
+          background: 'rgba(255,255,255,0.03)',
+          border: '1px solid rgba(255,255,255,0.08)',
+          borderRadius: '24px',
+          padding: '3rem 2.5rem',
+          textAlign: 'center'
+        }}>
+          <div style={{
+            width: '56px', height: '56px', borderRadius: '16px',
+            background: 'linear-gradient(135deg, rgba(58,180,74,0.2), rgba(16,138,68,0.2))',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            margin: '0 auto 1.5rem', fontSize: '1.5rem'
+          }}>🔒</div>
+          <h2 style={{ fontSize: '1.8rem', marginBottom: '0.5rem' }}>Admin <span className="text-gradient">Login</span></h2>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '2rem' }}>
+            Enter the admin password to access the CMS.
+          </p>
+          <form onSubmit={handleLogin}>
+            <input
+              type="password"
+              placeholder="Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              style={{
+                ...inputStyle,
+                textAlign: 'center',
+                fontSize: '1.1rem',
+                padding: '1rem',
+                marginBottom: '1.2rem'
+              }}
+              autoFocus
+            />
+            {authError && (
+              <p style={{ color: '#ef4444', fontSize: '0.85rem', marginBottom: '1rem' }}>{authError}</p>
+            )}
+            <button type="submit" className="btn-primary" style={{ width: '100%', justifyContent: 'center' }} disabled={authLoading}>
+              {authLoading ? 'Checking...' : 'Enter'}
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  // --- Admin Panel (after login) ---
   return (
     <div className="container" style={{ paddingTop: '10rem', paddingBottom: '5rem', maxWidth: '800px' }}>
       <div className="flex justify-between items-center mb-8">
@@ -92,16 +169,16 @@ function Admin() {
         <h2 className="mb-4">Hero Section</h2>
         <label style={labelStyle}>Badge Text</label>
         <input style={inputStyle} value={content.hero.badge} onChange={(e) => handleChange(['hero', 'badge'], e.target.value)} />
-        
+
         <label style={labelStyle}>Title Line 1</label>
         <input style={inputStyle} value={content.hero.titleLine1} onChange={(e) => handleChange(['hero', 'titleLine1'], e.target.value)} />
-        
+
         <label style={labelStyle}>Title Line 2 (Highlighted)</label>
         <input style={inputStyle} value={content.hero.titleLine2} onChange={(e) => handleChange(['hero', 'titleLine2'], e.target.value)} />
-        
+
         <label style={labelStyle}>Subtitle</label>
         <textarea style={{ ...inputStyle, minHeight: '100px' }} value={content.hero.subtitle} onChange={(e) => handleChange(['hero', 'subtitle'], e.target.value)} />
-        
+
         <label style={labelStyle}>Primary Button</label>
         <input style={inputStyle} value={content.hero.primaryButton} onChange={(e) => handleChange(['hero', 'primaryButton'], e.target.value)} />
       </div>
@@ -110,10 +187,10 @@ function Admin() {
         <h2 className="mb-4">Core Pillars Section</h2>
         <label style={labelStyle}>Section Title</label>
         <input style={inputStyle} value={content.pillars.title} onChange={(e) => handleChange(['pillars', 'title'], e.target.value)} />
-        
+
         <label style={labelStyle}>Section Title (Highlighted)</label>
         <input style={inputStyle} value={content.pillars.titleHighlight} onChange={(e) => handleChange(['pillars', 'titleHighlight'], e.target.value)} />
-        
+
         <label style={labelStyle}>Section Subtitle</label>
         <textarea style={{ ...inputStyle, minHeight: '80px' }} value={content.pillars.subtitle} onChange={(e) => handleChange(['pillars', 'subtitle'], e.target.value)} />
 
@@ -147,7 +224,7 @@ function Admin() {
       </div>
 
       <button onClick={handleSave} className="btn-primary" style={{ width: '100%', justifyContent: 'center' }} disabled={loading}>
-          {loading ? 'Saving...' : 'Save All Changes'}
+        {loading ? 'Saving...' : 'Save All Changes'}
       </button>
 
     </div>
