@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Bot, Lightbulb, Rocket, MonitorSmartphone, MoveRight } from 'lucide-react';
-import defaultContent from './data/content.json';
+import { defaultContent, normalizeContent } from './content';
 
 function Home() {
   const [scrolled, setScrolled] = useState(false);
@@ -10,7 +10,7 @@ function Home() {
   useEffect(() => {
     fetch('/api/content')
       .then(res => res.json())
-      .then(data => setContent(data))
+      .then(data => setContent(normalizeContent(data)))
       .catch(err => console.error('Failed to fetch CMS content', err));
   }, []);
 
@@ -36,6 +36,12 @@ function Home() {
       }
     }
   };
+
+  const pillarCards = [
+    { icon: <MonitorSmartphone size={32} color="#8CC63F" />, ...content.pillars.items[0] },
+    { icon: <Bot size={32} color="#3AB44A" />, ...content.pillars.items[1] },
+    { icon: <Lightbulb size={32} color="#108A44" />, ...content.pillars.items[2] },
+  ];
 
   return (
     <>
@@ -131,11 +137,7 @@ function Home() {
             </motion.div>
 
             <div className="grid md:grid-cols-3 gap-8">
-              {[
-                { icon: <MonitorSmartphone size={32} color="#8CC63F" />, title: content.pillars.items[0].title, desc: content.pillars.items[0].description },
-                { icon: <Bot size={32} color="#3AB44A" />, title: content.pillars.items[1].title, desc: content.pillars.items[1].description },
-                { icon: <Lightbulb size={32} color="#108A44" />, title: content.pillars.items[2].title, desc: content.pillars.items[2].description }
-              ].map((item, idx) => (
+              {pillarCards.map((item, idx) => (
                 <motion.div 
                   key={idx}
                   initial="hidden"
@@ -151,7 +153,7 @@ function Home() {
                     {item.icon}
                   </div>
                   <h3 style={{ fontSize: '1.5rem', marginBottom: '0.8rem' }}>{item.title}</h3>
-                  <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>{item.desc}</p>
+                  <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>{item.description}</p>
                 </motion.div>
               ))}
             </div>

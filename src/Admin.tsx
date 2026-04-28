@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import defaultContent from './data/content.json';
+import { defaultContent, normalizeContent } from './content';
 
 function Admin() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -37,7 +37,7 @@ function Admin() {
     if (!isAuthenticated) return;
     fetch('/api/content')
       .then(res => res.json())
-      .then(data => setContent(data))
+      .then(data => setContent(normalizeContent(data)))
       .catch(err => console.error('Failed to load content', err));
   }, [isAuthenticated]);
 
@@ -48,7 +48,7 @@ function Admin() {
       const res = await fetch('/api/content', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(content)
+        body: JSON.stringify(normalizeContent(content))
       });
       if (res.ok) {
         setSuccessMsg('Content saved successfully!');
