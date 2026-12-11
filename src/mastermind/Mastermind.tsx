@@ -10,6 +10,8 @@ import {
   Compass,
   Crown,
   ExternalLink,
+  Eye,
+  EyeOff,
   Flame,
   Globe,
   Hammer,
@@ -145,12 +147,14 @@ export default function Mastermind() {
     () => sessionStorage.getItem(SESSION_KEY) || ''
   );
   const [passwordInput, setPasswordInput] = useState('');
+  const [passwordVisible, setPasswordVisible] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [authChecking, setAuthChecking] = useState(Boolean(sessionStorage.getItem(SESSION_KEY)));
   const [authError, setAuthError] = useState('');
   const [resetToken, setResetToken] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('reset') || new URLSearchParams(window.location.search).get('reset') || '');
   const [resetMode, setResetMode] = useState(Boolean(new URLSearchParams(window.location.hash.slice(1)).get('reset') || new URLSearchParams(window.location.search).get('reset')));
   const [resetPassword, setResetPassword] = useState('');
+  const [resetPasswordVisible, setResetPasswordVisible] = useState(false);
   const [resetMessage, setResetMessage] = useState('');
   const [resetBusy, setResetBusy] = useState(false);
 
@@ -663,14 +667,18 @@ export default function Mastermind() {
 
           {resetMode ? (
             <form onSubmit={submitPasswordReset}>
-              <input type="password" className="mm-input" placeholder="New password (12+ characters)" minLength={12} maxLength={256} required value={resetPassword} onChange={(e) => setResetPassword(e.target.value)} style={{ width: '100%', textAlign: 'center', padding: '0.85rem 1rem', fontSize: '1rem', marginBottom: '0.9rem' }} />
+              <div style={{ position: 'relative', marginBottom: '0.9rem' }}>
+                <input type={resetPasswordVisible ? 'text' : 'password'} className="mm-input" placeholder="New password (12+ characters)" minLength={12} maxLength={256} required value={resetPassword} onChange={(e) => setResetPassword(e.target.value)} style={{ width: '100%', textAlign: 'center', padding: '0.85rem 3rem 0.85rem 1rem', fontSize: '1rem' }} />
+                <button type="button" aria-label="Hold to show new password" title="Hold to show password" onPointerDown={(e) => { e.preventDefault(); setResetPasswordVisible(true); }} onPointerUp={() => setResetPasswordVisible(false)} onPointerLeave={() => setResetPasswordVisible(false)} onPointerCancel={() => setResetPasswordVisible(false)} onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); setResetPasswordVisible(true); } }} onKeyUp={(e) => { if (e.key === ' ' || e.key === 'Enter') setResetPasswordVisible(false); }} onBlur={() => setResetPasswordVisible(false)} style={{ position: 'absolute', right: '0.55rem', top: '50%', transform: 'translateY(-50%)', display: 'grid', placeItems: 'center', border: 0, background: 'transparent', color: 'var(--mm-muted)', padding: '0.4rem', cursor: 'pointer' }}>{resetPasswordVisible ? <EyeOff size={17} /> : <Eye size={17} />}</button>
+              </div>
               {resetMessage && <div style={{ color: 'var(--mm-muted)', fontSize: '0.82rem', marginBottom: '0.85rem' }}>{resetMessage}</div>}
               <button type="submit" className="mm-btn mm-btn-gold" style={{ width: '100%', justifyContent: 'center', padding: '0.75rem' }} disabled={resetBusy}><Lock size={15} /> {resetBusy ? 'Updating...' : 'Set New Password'}</button>
               <button type="button" className="mm-btn" onClick={() => setResetMode(false)} style={{ width: '100%', justifyContent: 'center', marginTop: '0.65rem' }}>Back to sign in</button>
             </form>
           ) : <form onSubmit={handleLogin}>
+            <div style={{ position: 'relative', marginBottom: '0.9rem' }}>
             <input
-              type="password"
+              type={passwordVisible ? 'text' : 'password'}
               className="mm-input"
               placeholder="Admin Password"
               value={passwordInput}
@@ -678,12 +686,14 @@ export default function Mastermind() {
               style={{
                 width: '100%',
                 textAlign: 'center',
-                padding: '0.85rem 1rem',
+                padding: '0.85rem 3rem 0.85rem 1rem',
                 fontSize: '1rem',
-                marginBottom: '0.9rem',
+                marginBottom: 0,
               }}
               autoFocus
             />
+            <button type="button" aria-label="Hold to show password" title="Hold to show password" onPointerDown={(e) => { e.preventDefault(); setPasswordVisible(true); }} onPointerUp={() => setPasswordVisible(false)} onPointerLeave={() => setPasswordVisible(false)} onPointerCancel={() => setPasswordVisible(false)} onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); setPasswordVisible(true); } }} onKeyUp={(e) => { if (e.key === ' ' || e.key === 'Enter') setPasswordVisible(false); }} onBlur={() => setPasswordVisible(false)} style={{ position: 'absolute', right: '0.55rem', top: '50%', transform: 'translateY(-50%)', display: 'grid', placeItems: 'center', border: 0, background: 'transparent', color: 'var(--mm-muted)', padding: '0.4rem', cursor: 'pointer' }}>{passwordVisible ? <EyeOff size={17} /> : <Eye size={17} />}</button>
+            </div>
             {authError && (
               <div style={{ color: '#eb8a7b', fontSize: '0.82rem', marginBottom: '0.85rem' }}>
                 {authError}
