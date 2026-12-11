@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { safeEqual, verifyAdminPassword } from './_auth.js';
-import { buildDailyTodo, londonBriefDay } from './_dailyTodo.js';
+import { buildDailyTodo, londonBriefDay, reconcileDailyTodo } from './_dailyTodo.js';
 import { getDefaultMastermindData } from './_mastermindSeed.js';
 import { getValue, insertValue, replaceVersionedValue } from './_supabase.js';
 import { runNotionSync } from './notion-sync.js';
@@ -29,7 +29,7 @@ async function prepareBrief(data, date, now, checkNotion) {
   return buildDailyTodo(data, date, now);
 }
 
-function serializeBrief({ revision: _revision, ...brief }) {
+function serializeBrief({ revision: _revision, scope: _scope, dismissed: _dismissed, ...brief }) {
   return brief;
 }
 
@@ -59,17 +59,34 @@ export function createDailyTodoHandler({
 
       let brief = await read(key);
       if (req.method === 'GET') {
+        let projectData = null;
         if (!brief) {
-          const generated = await prepareBrief(await readProjects(), date, now, scheduled);
+          projectData = await readProjects();
+          const generated = await prepareBrief(projectData, date, now, scheduled);
           const candidate = { ...generated, revision: randomUUID() };
           brief = await insert(key, candidate) ? candidate : await read(key);
+        }
+        if (brief && !scheduled) {
+          const data = projectData ?? await readProjects();
+          for (let attempt = 0; attempt < 3; attempt += 1) {
+            const { brief: reconciled, changed } = reconcileDailyTodo(brief, data, now);
+            if (!changed) break;
+            const next = { ...reconciled, revision: randomUUID() };
+            if (await replace(key, brief.revision, next)) {
+              brief = next;
+              break;
+            }
+            brief = await read(key);
+            if (!brief) break;
+          }
         }
         if (scheduled) return res.status(200).json({ date, projects: brief.items.length, source: brief.source });
         return res.status(200).json(serializeBrief(brief));
       }
 
-      const { date: selectedDate, projectId, done } = req.body ?? {};
-      if (typeof projectId !== 'string' || typeof done !== 'boolean') {
+      const { date: selectedDate, projectId, done, remove } = req.body ?? {};
+      const isRemove = remove === true;
+      if (typeof projectId !== 'string' || (!isRemove && typeof done !== 'boolean')) {
         return res.status(400).json({ error: 'Choose a project to update.' });
       }
       if (selectedDate !== date) return res.status(409).json({ error: 'A new brief is available. Reopen To-do to load it.' });
@@ -79,9 +96,23 @@ export function createDailyTodoHandler({
           return res.status(404).json({ error: 'This project is not in today’s brief.' });
         }
         const completed = new Set(brief.completed);
-        if (done) completed.add(projectId);
-        else completed.delete(projectId);
-        const next = { ...brief, completed: [...completed], revision: randomUUID() };
+        let next;
+        if (isRemove) {
+          completed.delete(projectId);
+          const dismissed = new Set(Array.isArray(brief.dismissed) ? brief.dismissed : []);
+          dismissed.add(projectId);
+          next = {
+            ...brief,
+            items: brief.items.filter((item) => item.projectId !== projectId),
+            completed: [...completed],
+            dismissed: [...dismissed],
+            revision: randomUUID(),
+          };
+        } else {
+          if (done) completed.add(projectId);
+          else completed.delete(projectId);
+          next = { ...brief, completed: [...completed], revision: randomUUID() };
+        }
         if (await replace(key, brief.revision, next)) return res.status(200).json(serializeBrief(next));
         brief = await read(key);
       }

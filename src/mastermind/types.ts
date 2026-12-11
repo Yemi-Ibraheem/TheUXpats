@@ -1,5 +1,13 @@
 export type ProjectStatus = 'active' | 'ready' | 'monitoring' | 'blocked' | 'bin';
 
+export function isWaitingOrBlocked(status: ProjectStatus): boolean {
+  return status === 'ready' || status === 'blocked';
+}
+
+export function activateIfWaitingOrBlocked(status: ProjectStatus): ProjectStatus {
+  return isWaitingOrBlocked(status) ? 'active' : status;
+}
+
 export type ProjectCategory =
   | 'software_now'
   | 'services'

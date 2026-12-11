@@ -6,6 +6,7 @@ interface FocusTimerBarProps {
   projects: MastermindProject[];
   selectedProjectId: string;
   onSelectProject: (id: string) => void;
+  onStartSession?: (projectId: string) => void;
   onCompleteSession: (projectId: string, minutes: number) => void;
 }
 
@@ -15,6 +16,7 @@ export function FocusTimerBar({
   projects,
   selectedProjectId,
   onSelectProject,
+  onStartSession,
   onCompleteSession,
 }: FocusTimerBarProps) {
   const [mode, setMode] = useState<TimerMode>('pomodoro25');
@@ -125,7 +127,11 @@ export function FocusTimerBar({
         <select
           className="mm-select"
           value={activeProj?.id || ''}
-          onChange={(e) => onSelectProject(e.target.value)}
+          onChange={(e) => {
+            const nextId = e.target.value;
+            onSelectProject(nextId);
+            if (running && nextId) onStartSession?.(nextId);
+          }}
           style={{ flex: 1, minWidth: '160px' }}
           aria-label="Project to focus on"
         >
@@ -140,7 +146,12 @@ export function FocusTimerBar({
           <button
             type="button"
             className={`mm-btn ${running ? '' : 'mm-btn-gold'}`}
-            onClick={() => setRunning((r) => !r)}
+            onClick={() => {
+              if (!running && activeProj) {
+                onStartSession?.(activeProj.id);
+              }
+              setRunning((r) => !r);
+            }}
           >
             {running ? <Pause size={14} /> : <Play size={14} />}
             {running ? 'Pause' : 'Forge'}

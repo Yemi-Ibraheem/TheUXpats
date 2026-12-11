@@ -21,6 +21,7 @@ import {
   NOTION_KPI_PAGES,
   REWARD_OPTIONS,
   STATUS_META,
+  activateIfWaitingOrBlocked,
   calculateProjectDualProgress,
   getRewardImage,
   type CampaignPhase,
@@ -88,8 +89,19 @@ export function ProjectDrawer({
     setDraft((prev) => {
       if (!prev) return prev;
       const list = [...(prev[key] || [])];
-      list[idx] = { ...list[idx], ...patch };
-      const next = { ...prev, [key]: list };
+      const prevItem = list[idx];
+      const nextItem = { ...prevItem, ...patch };
+      list[idx] = nextItem;
+      const progressed =
+        (prevItem?.kind === 'step' && patch.done === true && !prevItem.done) ||
+        (prevItem?.kind === 'metric' &&
+          typeof patch.current === 'number' &&
+          patch.current > (prevItem.current ?? 0));
+      const next: MastermindProject = {
+        ...prev,
+        status: progressed ? activateIfWaitingOrBlocked(prev.status) : prev.status,
+        [key]: list,
+      };
       // Auto-unlock Hashirama if all Dev KPIs hit 100%
       if (key === 'devKpis') {
         const devProg = calculateProjectDualProgress(next).dev;
@@ -554,6 +566,19 @@ export function ProjectDrawer({
                     </span>
                   )
                 )}
+                <span
+                  className={`mm-badge ${
+                    draft.status === 'active'
+                      ? 'mm-badge-active'
+                      : draft.status === 'monitoring'
+                      ? 'mm-badge-monitoring'
+                      : draft.status === 'ready'
+                      ? 'mm-badge-ready'
+                      : 'mm-badge-blocked'
+                  }`}
+                >
+                  {STATUS_META[draft.status].emoji} {STATUS_META[draft.status].rpgTag}
+                </span>
               </div>
               <div style={{ fontSize: '0.74rem', color: 'var(--mm-muted)', marginTop: '0.12rem' }}>
                 <span style={{ color: '#8cc0ff' }}>Dev Lv {dual.dev.level}/100</span>

@@ -354,11 +354,28 @@
   font-size: 0.96rem;
 }
 
+.mm-todo-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
 .mm-todo-close,
-.mm-todo-project {
+.mm-todo-project,
+.mm-todo-remove {
   min-width: 2rem;
   min-height: 2rem;
   justify-content: center;
+}
+
+.mm-todo-remove {
+  color: var(--mm-muted);
+}
+
+.mm-todo-remove:hover:not(:disabled) {
+  color: #eb8a7b;
+  border-color: rgba(235, 138, 123, 0.45);
+  background: rgba(235, 138, 123, 0.12);
 }
 
 /* ---------- Buttons ---------- */

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronRight, ListTodo, RefreshCw, X } from 'lucide-react';
+import { ChevronRight, ListTodo, RefreshCw, Trash2, X } from 'lucide-react';
 
 interface TodoItem {
   projectId: string;
@@ -24,6 +24,8 @@ interface Props {
   password: string;
   canAutoOpen: boolean;
   projectIds: ReadonlySet<string>;
+  activeLiveProjectIds: ReadonlySet<string> | null;
+  syncVersion?: number;
   onOpenProject: (id: string) => void;
 }
 
@@ -38,13 +40,36 @@ const time = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Europe/London', hour: 'numeric', minute: '2-digit',
 });
 const seenKey = 'uxpats_mastermind_todo_seen';
+const dismissedKey = (date: string) => `uxpats_mastermind_todo_dismissed_${date}`;
+
+function readLocalDismissed(date: string): string[] {
+  try {
+    const raw = localStorage.getItem(dismissedKey(date));
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalDismissed(date: string, ids: string[]) {
+  try {
+    localStorage.setItem(dismissedKey(date), JSON.stringify(ids));
+  } catch {
+    /* Keep working without storage. */
+  }
+}
 
 function londonMorning() {
   const parts = Object.fromEntries(clock.formatToParts().map(({ type, value }) => [type, value]));
   return Number(parts.hour) < 6 ? null : `${parts.year}-${parts.month}-${parts.day}`;
 }
 
-async function todoRequest(password: string, body?: { date: string; projectId: string; done: boolean }) {
+type TodoMutation =
+  | { date: string; projectId: string; done: boolean }
+  | { date: string; projectId: string; remove: true };
+
+async function todoRequest(password: string, body?: TodoMutation) {
   const response = await fetch('/api/mastermind-todo', {
     method: body ? 'POST' : 'GET',
     headers: { 'x-admin-password': password, ...(body && { 'Content-Type': 'application/json' }) },
@@ -55,11 +80,13 @@ async function todoRequest(password: string, body?: { date: string; projectId: s
   return result as Brief;
 }
 
-export function DailyTodo({ password, canAutoOpen, projectIds, onOpenProject }: Props) {
+export function DailyTodo({ password, canAutoOpen, projectIds, activeLiveProjectIds, syncVersion = 0, onOpenProject }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const attemptedDate = useRef<string | null>(null);
+  const hasLoaded = useRef(false);
   const [brief, setBrief] = useState<Brief | null>(null);
+  const [localDismissed, setLocalDismissed] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [pendingItem, setPendingItem] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -69,7 +96,9 @@ export function DailyTodo({ password, canAutoOpen, projectIds, onOpenProject }: 
     setError('');
     try {
       const result = await todoRequest(password);
+      hasLoaded.current = true;
       setBrief(result);
+      setLocalDismissed(readLocalDismissed(result.date));
       if (dialog.current?.open && result.date === londonMorning()) {
         try { localStorage.setItem(seenKey, result.date); } catch { /* The current tab still tracks the date. */ }
       }
@@ -79,6 +108,20 @@ export function DailyTodo({ password, canAutoOpen, projectIds, onOpenProject }: 
       setLoading(false);
     }
   }, [password]);
+
+  useEffect(() => {
+    if (!password || !syncVersion || !hasLoaded.current) return;
+    let cancelled = false;
+    todoRequest(password)
+      .then((result) => {
+        if (!cancelled) {
+          setBrief(result);
+          setLocalDismissed(readLocalDismissed(result.date));
+        }
+      })
+      .catch(() => { /* Keep showing the last brief until reopened. */ });
+    return () => { cancelled = true; };
+  }, [password, syncVersion]);
 
   const open = useCallback(() => {
     if (!dialog.current || dialog.current.open) return;
@@ -119,7 +162,38 @@ export function DailyTodo({ password, canAutoOpen, projectIds, onOpenProject }: 
     }
   };
 
-  const completed = new Set(brief?.completed);
+  const removeItem = async (projectId: string) => {
+    if (!brief || pendingItem !== null) return;
+    setPendingItem(projectId);
+    setError('');
+    try {
+      const updated = await todoRequest(password, { date: brief.date, projectId, remove: true });
+      setBrief(updated);
+      const nextDismissed = [...new Set([...localDismissed, projectId])];
+      setLocalDismissed(nextDismissed);
+      writeLocalDismissed(brief.date, nextDismissed);
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : 'Could not remove this item.';
+      if (message === 'Choose a project to update.') {
+        const nextDismissed = [...new Set([...localDismissed, projectId])];
+        setLocalDismissed(nextDismissed);
+        writeLocalDismissed(brief.date, nextDismissed);
+      } else {
+        setError(message);
+      }
+    } finally {
+      setPendingItem(null);
+    }
+  };
+
+  const dismissedSet = new Set(localDismissed);
+  const visibleItems = (brief?.items ?? []).filter((item) => {
+    if (dismissedSet.has(item.projectId)) return false;
+    if (activeLiveProjectIds !== null && !activeLiveProjectIds.has(item.projectId)) return false;
+    return true;
+  });
+  const visibleIds = new Set(visibleItems.map((item) => item.projectId));
+  const completed = new Set((brief?.completed ?? []).filter((id) => visibleIds.has(id)));
   const source = brief?.source === 'notion'
     ? 'Mastermind and Notion'
     : brief?.source === 'partial' ? 'Mastermind and available Notion updates' : 'Saved Mastermind data';
@@ -128,9 +202,9 @@ export function DailyTodo({ password, canAutoOpen, projectIds, onOpenProject }: 
     <>
       <button ref={opener} className="mm-btn mm-todo-trigger" type="button" aria-haspopup="dialog" onClick={open}>
         <ListTodo size={15} aria-hidden="true" /> To-do
-        {brief && brief.items.length > completed.size && (
-          <span className="mm-todo-count" aria-label={`${brief.items.length - completed.size} remaining`}>
-            {brief.items.length - completed.size}
+        {brief && visibleItems.length > completed.size && (
+          <span className="mm-todo-count" aria-label={`${visibleItems.length - completed.size} remaining`}>
+            {visibleItems.length - completed.size}
           </span>
         )}
       </button>
@@ -148,7 +222,7 @@ export function DailyTodo({ password, canAutoOpen, projectIds, onOpenProject }: 
               <h2 id="mm-todo-heading" className="mm-serif">Daily To-do</h2>
               {brief && (
                 <p className="mm-todo-meta">
-                  {completed.size} of {brief.items.length} done · Prepared at {time.format(new Date(brief.preparedAt))} · {source}
+                  {completed.size} of {visibleItems.length} done · Prepared at {time.format(new Date(brief.preparedAt))} · {source}
                 </p>
               )}
             </div>
@@ -170,10 +244,14 @@ export function DailyTodo({ password, canAutoOpen, projectIds, onOpenProject }: 
                 {brief?.focus && (
                   <aside className="mm-todo-focus"><strong>From your journal</strong><p>{brief.focus}</p></aside>
                 )}
-                {brief && !brief.items.length && <p className="mm-todo-meta">Add a project to get next steps here.</p>}
-                {brief && brief.items.length > 0 && (
+                {brief && !visibleItems.length && (
+                  <p className="mm-todo-meta">
+                    No active or live projects right now. Start working on a project or set it to Active or Live to see next steps here.
+                  </p>
+                )}
+                {brief && visibleItems.length > 0 && (
                   <ul className="mm-todo-list">
-                    {brief.items.map((item) => (
+                    {visibleItems.map((item) => (
                       <li className="mm-todo-item" key={item.projectId} data-done={completed.has(item.projectId)}>
                         <input
                           type="checkbox"
@@ -190,16 +268,29 @@ export function DailyTodo({ password, canAutoOpen, projectIds, onOpenProject }: 
                           <p className="mm-todo-action">{item.action}</p>
                           {item.detail && <p className="mm-todo-meta">{item.detail}</p>}
                         </div>
-                        {projectIds.has(item.projectId) && (
+                        <div className="mm-todo-item-actions">
+                          {projectIds.has(item.projectId) && (
+                            <button
+                              className="mm-btn mm-btn-sm mm-todo-project"
+                              type="button"
+                              aria-label={`Open ${item.projectName}`}
+                              title={`Open ${item.projectName}`}
+                              onClick={() => { close(); onOpenProject(item.projectId); }}
+                            >
+                              <ChevronRight size={17} aria-hidden="true" />
+                            </button>
+                          )}
                           <button
-                            className="mm-btn mm-btn-sm mm-todo-project"
+                            className="mm-btn mm-btn-sm mm-todo-remove"
                             type="button"
-                            aria-label={`Open ${item.projectName}`}
-                            onClick={() => { close(); onOpenProject(item.projectId); }}
+                            disabled={pendingItem !== null}
+                            aria-label={`Remove ${item.projectName} from today’s brief`}
+                            title="Remove from today’s brief"
+                            onClick={() => void removeItem(item.projectId)}
                           >
-                            <ChevronRight size={17} aria-hidden="true" />
+                            <Trash2 size={15} aria-hidden="true" />
                           </button>
-                        )}
+                        </div>
                       </li>
                     ))}
                   </ul>

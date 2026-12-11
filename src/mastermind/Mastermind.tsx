@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   BookOpen,
+  CalendarDays,
   Check,
   CheckSquare,
   CloudDownload,
@@ -33,11 +34,13 @@ import {
   CATEGORY_LABELS,
   NOTION_KPI_PAGES,
   STATUS_META,
+  activateIfWaitingOrBlocked,
   calculateProjectDualProgress,
   daysSince,
   formatMoney,
   getRewardImage,
   getTodayKey,
+  isWaitingOrBlocked,
   type JournalEntry,
   type MastermindData,
   type MastermindProject,
@@ -48,6 +51,7 @@ import { FocusTimerBar } from './FocusTimerBar';
 import { ProjectDrawer } from './ProjectDrawer';
 import { JournalDrawer } from './JournalDrawer';
 import { DailyTodo } from './DailyTodo';
+import { CalendarWorkspace } from './CalendarWorkspace';
 
 const SESSION_KEY = 'uxpats_admin_pw';
 
@@ -165,6 +169,8 @@ export default function Mastermind() {
   const [toast, setToast] = useState<string | null>(null);
 
   const [realmTab, setRealmTab] = useState<RealmTab>('morning');
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [calendarStarted, setCalendarStarted] = useState(false);
   const [statusFilter, setStatusFilter] = useState<ProjectStatus | 'all'>('all');
   const [categoryFilter, setCategoryFilter] = useState<ProjectCategory | 'all'>('all');
   const [editingProject, setEditingProject] = useState<MastermindProject | null>(null);
@@ -172,6 +178,7 @@ export default function Mastermind() {
   const [syncMenuOpen, setSyncMenuOpen] = useState(false);
   const [syncBusy, setSyncBusy] = useState(false);
   const [focusProjectId, setFocusProjectId] = useState<string>('cultif');
+  const [persistedVersion, setPersistedVersion] = useState(0);
 
   const autoRefreshRan = useRef(false);
 
@@ -250,6 +257,7 @@ export default function Mastermind() {
           body: JSON.stringify(next),
         });
         if (!res.ok) throw new Error('Save failed');
+        setPersistedVersion((v) => v + 1);
         setSavingState('saved');
         window.setTimeout(() => setSavingState('idle'), 1800);
       } catch (err) {
@@ -277,6 +285,7 @@ export default function Mastermind() {
         const result = await res.json();
         if (result.data) {
           setData(normalizeMastermindData(result.data));
+          setPersistedVersion((v) => v + 1);
         }
         if (!silent) {
           showToast(result.message || 'Notion sync complete.');
@@ -398,24 +407,35 @@ export default function Mastermind() {
     if (!data) return;
     const nowIso = new Date().toISOString();
     let unlockedHashiramaName: string | null = null;
+    let activatedProjectName: string | null = null;
 
     const nextProjects = data.projects.map((p) => {
       if (p.id !== projectId) return p;
       const trackKey: 'devKpis' | 'marketingKpis' =
         p.phaseMode === 'marketing' ? 'marketingKpis' : 'devKpis';
 
+      let progressed = false;
       const nextList = (p[trackKey] || []).map((k) => {
         if (k.id !== kpiId) return k;
         if (k.kind === 'step') {
-          return { ...k, done: !k.done };
+          const nextDone = !k.done;
+          if (nextDone) progressed = true;
+          return { ...k, done: nextDone };
         }
         const target = k.target || 100;
         const step = target >= 1000 ? 100 : target >= 100 ? 10 : 1;
+        progressed = true;
         return { ...k, current: (k.current || 0) + step };
       });
 
+      const nextStatus = progressed ? activateIfWaitingOrBlocked(p.status) : p.status;
+      if (nextStatus !== p.status) {
+        activatedProjectName = p.name;
+      }
+
       const updated: MastermindProject = {
         ...p,
+        status: nextStatus,
         [trackKey]: nextList,
         lastTouchedAt: nowIso,
       };
@@ -438,7 +458,13 @@ export default function Mastermind() {
     });
 
     if (unlockedHashiramaName) {
-      showToast(`🔥 HASHIRAMA RANK UNLOCKED! ${unlockedHashiramaName} reached 100% Dev!`);
+      showToast(
+        activatedProjectName
+          ? `🔥 HASHIRAMA RANK UNLOCKED! ${unlockedHashiramaName} reached 100% Dev and moved to Active!`
+          : `🔥 HASHIRAMA RANK UNLOCKED! ${unlockedHashiramaName} reached 100% Dev!`
+      );
+    } else if (activatedProjectName) {
+      showToast(`+40 XP forged! "${activatedProjectName}" moved to Active.`);
     } else {
       showToast('+40 XP forged! Progress bar updated.');
     }
@@ -465,8 +491,11 @@ export default function Mastermind() {
 
   const handleSaveProject = (updated: MastermindProject) => {
     if (!data) return;
-    const exists = data.projects.some((p) => p.id === updated.id);
-    const nextProjects = exists
+    const previous = data.projects.find((p) => p.id === updated.id);
+    const movedToActive = Boolean(
+      previous && isWaitingOrBlocked(previous.status) && updated.status === 'active'
+    );
+    const nextProjects = previous
       ? data.projects.map((p) => (p.id === updated.id ? updated : p))
       : [updated, ...data.projects];
 
@@ -476,7 +505,11 @@ export default function Mastermind() {
       activityLog: awardActivityXp(data.activityLog || {}, 40),
     });
     setEditingProject(null);
-    showToast(`Saved "${updated.name}" (+40 XP).`);
+    showToast(
+      movedToActive
+        ? `Saved "${updated.name}" (+40 XP) — moved to Active.`
+        : `Saved "${updated.name}" (+40 XP).`
+    );
   };
 
   const handleDeleteProject = (id: string) => {
@@ -525,16 +558,42 @@ export default function Mastermind() {
     setEditingProject(fresh);
   };
 
+  const handleStartFocusSession = useCallback(
+    (projectId: string) => {
+      if (!data) return;
+      const targetProj = data.projects.find((p) => p.id === projectId);
+      if (!targetProj || !isWaitingOrBlocked(targetProj.status)) return;
+      const nowIso = new Date().toISOString();
+      const nextProjects = data.projects.map((p) =>
+        p.id === projectId
+          ? {
+              ...p,
+              status: 'active' as ProjectStatus,
+              lastTouchedAt: nowIso,
+            }
+          : p
+      );
+      persistData({
+        ...data,
+        projects: nextProjects,
+      });
+      showToast(`Moved "${targetProj.name}" to Active — Focus Forge started!`);
+    },
+    [data, persistData, showToast]
+  );
+
   const handleCompleteFocusSession = useCallback(
     (projectId: string, minutes: number) => {
       if (!data) return;
       const xp = Math.max(15, minutes * 5);
       const nowIso = new Date().toISOString();
       const targetProj = data.projects.find((p) => p.id === projectId);
+      const movedToActive = Boolean(targetProj && isWaitingOrBlocked(targetProj.status));
       const nextProjects = data.projects.map((p) =>
         p.id === projectId
           ? {
               ...p,
+              status: activateIfWaitingOrBlocked(p.status),
               focusMinutesLogged: (p.focusMinutesLogged || 0) + minutes,
               lastTouchedAt: nowIso,
             }
@@ -545,7 +604,11 @@ export default function Mastermind() {
         projects: nextProjects,
         activityLog: awardActivityXp(data.activityLog || {}, xp),
       });
-      showToast(`🔥 Logged ${minutes}m on ${targetProj?.name || 'Quest'} (+${xp} XP)!`);
+      showToast(
+        movedToActive
+          ? `🔥 Logged ${minutes}m on ${targetProj?.name || 'Quest'} (+${xp} XP) — moved to Active!`
+          : `🔥 Logged ${minutes}m on ${targetProj?.name || 'Quest'} (+${xp} XP)!`
+      );
     },
     [data, persistData, showToast]
   );
@@ -648,6 +711,21 @@ export default function Mastermind() {
     [data?.activityLog]
   );
   const todoProjectIds = useMemo(() => new Set(data?.projects.map(({ id }) => id)), [data?.projects]);
+  const activeLiveProjectIds = useMemo(
+    () =>
+      data
+        ? new Set(
+            data.projects
+              .filter(
+                (p) =>
+                  p.category !== 'bin' &&
+                  (p.status === 'active' || p.status === 'monitoring')
+              )
+              .map(({ id }) => id)
+          )
+        : null,
+    [data]
+  );
 
   // ---------- Login Gate ----------
   if (!isAuthenticated) {
@@ -1126,8 +1204,21 @@ export default function Mastermind() {
               password={adminPassword}
               canAutoOpen={!journalOpen && !editingProject && !syncMenuOpen}
               projectIds={todoProjectIds}
+              activeLiveProjectIds={activeLiveProjectIds}
+              syncVersion={persistedVersion}
               onOpenProject={(id) => setEditingProject(data?.projects.find((project) => project.id === id) ?? null)}
             />
+            <button
+              type="button"
+              className={`mm-btn${calendarOpen ? ' mm-todo-trigger' : ''}`}
+              aria-pressed={calendarOpen}
+              onClick={() => {
+                setCalendarStarted(true);
+                setCalendarOpen((open) => !open);
+              }}
+            >
+              <CalendarDays size={15} aria-hidden="true" /> Calendar
+            </button>
 
             <button type="button" className="mm-btn" onClick={() => setSyncMenuOpen((v) => !v)}>
               <RefreshCw size={14} className={syncBusy ? 'mm-spin' : ''} /> Notion Sync
@@ -1280,6 +1371,8 @@ export default function Mastermind() {
           </div>
         </header>
 
+        {calendarStarted && data && <CalendarWorkspace active={calendarOpen} projects={data.projects} />}
+        <div hidden={calendarOpen && Boolean(data)}>
         {loading || !data ? (
           <div className="mm-panel" style={{ textAlign: 'center', padding: '4rem 2rem' }}>
             <div className="mm-serif" style={{ fontSize: '1.2rem', color: 'var(--mm-gold-bright)' }}>
@@ -1294,6 +1387,7 @@ export default function Mastermind() {
                 projects={data.projects}
                 selectedProjectId={focusProjectId}
                 onSelectProject={setFocusProjectId}
+                onStartSession={handleStartFocusSession}
                 onCompleteSession={handleCompleteFocusSession}
               />
 
@@ -1537,6 +1631,7 @@ export default function Mastermind() {
             )}
           </>
         )}
+        </div>
       </div>
 
       {/* Slide-Over Project Quest Scroll Editor */}

@@ -14,9 +14,19 @@ export function londonBriefDay(now, overnight = false) {
   return new Date(Date.parse(today) - 86_400_000).toISOString().slice(0, 10);
 }
 
-const priorityLabels = ['Do first', 'Do today', 'Check in', 'Up next', 'Unblock', 'Later'];
-const byStatus = { active: 1, monitoring: 2, ready: 3, blocked: 4 };
+const ACTIVE_BRIEF_STATUSES = new Set(['active', 'monitoring']);
+const priorityLabels = ['Do first', 'Do today', 'Check in'];
+const byStatus = { active: 1, monitoring: 2 };
 const numeric = new Intl.NumberFormat('en-GB');
+
+export function isDailyBriefProject(project) {
+  return Boolean(
+    project?.id &&
+    project.name &&
+    project.category !== 'bin' &&
+    ACTIVE_BRIEF_STATUSES.has(project.status)
+  );
+}
 
 function nextAction(project) {
   const marketing = project.phaseMode === 'marketing' || project.status === 'monitoring';
@@ -28,12 +38,6 @@ function nextAction(project) {
   });
   const next = pending[0];
   const goal = (marketing ? project.marketingGoal : project.devGoal)?.trim();
-  if (project.status === 'blocked') {
-    return {
-      action: 'Identify what is blocking progress and record the next decision or dependency.',
-      detail: next ? `Once unblocked: ${next.label}` : goal,
-    };
-  }
   if (next?.kind === 'step') {
     return { action: next.label.trim(), detail: goal };
   }
@@ -63,17 +67,17 @@ export function buildDailyTodo(data, date, now = new Date(), source = 'saved') {
   const focus = journal.find((entry) => entry.topStrike?.trim())?.topStrike.trim() || '';
   const journalFocus = ` ${words(focus)} `;
   const items = (Array.isArray(data.projects) ? data.projects : [])
-    .filter((project) => project?.id && project.name && project.status !== 'bin' && project.category !== 'bin')
+    .filter(isDailyBriefProject)
     .map((project) => {
       const projectName = words(project.name);
       const matchesFocus = projectName.length > 2 && journalFocus.includes(` ${projectName} `);
-      let priority = byStatus[project.status] ?? 3;
-      if (project.category === 'large_later' && project.status === 'blocked') priority = 5;
-      if (matchesFocus && priority <= 2) priority = 0;
+      let priority = byStatus[project.status];
+      if (matchesFocus) priority = 0;
       return {
         projectId: project.id,
         projectName: project.name,
         emoji: project.emoji,
+        status: project.status,
         priority,
         priorityLabel: priorityLabels[priority],
         lastTouchedAt: project.lastTouchedAt || '',
@@ -85,5 +89,58 @@ export function buildDailyTodo(data, date, now = new Date(), source = 'saved') {
       a.projectName.localeCompare(b.projectName))
     .map(({ lastTouchedAt: _lastTouchedAt, ...item }) => item);
 
-  return { date, preparedAt: now.toISOString(), source, focus, items, completed: [] };
+  return { date, preparedAt: now.toISOString(), source, scope: 'active_live', focus, items, completed: [], dismissed: [] };
+}
+
+export function reconcileDailyTodo(brief, data, now = new Date()) {
+  const dismissed = Array.isArray(brief.dismissed)
+    ? [...new Set(brief.dismissed.filter((id) => typeof id === 'string' && id))]
+    : [];
+  const dismissedSet = new Set(dismissed);
+  const fresh = buildDailyTodo(data, brief.date, now, brief.source || 'saved');
+  const existingById = new Map((Array.isArray(brief.items) ? brief.items : []).map((item) => [item.projectId, item]));
+  const preserveNotionText = brief.source === 'notion' || brief.source === 'partial';
+
+  const items = fresh.items
+    .filter((item) => !dismissedSet.has(item.projectId))
+    .map((item) => {
+      const prev = existingById.get(item.projectId);
+      if (
+        preserveNotionText &&
+        prev &&
+        prev.priority <= 2 &&
+        (!prev.status || prev.status === item.status)
+      ) {
+        return {
+          ...item,
+          action: prev.action,
+          detail: prev.detail,
+        };
+      }
+      return item;
+    });
+
+  const allowedIds = new Set(items.map((item) => item.projectId));
+  const completed = (Array.isArray(brief.completed) ? brief.completed : []).filter((id) => allowedIds.has(id));
+  const focus = fresh.focus || brief.focus || '';
+
+  const changed =
+    brief.scope !== 'active_live' ||
+    focus !== (brief.focus || '') ||
+    JSON.stringify(items) !== JSON.stringify(brief.items || []) ||
+    JSON.stringify(completed) !== JSON.stringify(brief.completed || []) ||
+    JSON.stringify(dismissed) !== JSON.stringify(brief.dismissed || []);
+
+  if (!changed) return { brief, changed: false };
+  return {
+    changed: true,
+    brief: {
+      ...brief,
+      scope: 'active_live',
+      focus,
+      items,
+      completed,
+      dismissed,
+    },
+  };
 }
