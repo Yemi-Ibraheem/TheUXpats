@@ -1,8 +1,13 @@
 {
+    "functions": {
+        "api/notion-sync.js": {
+            "maxDuration": 60
+        }
+    },
     "rewrites": [
         {
-            "source": "/api/content",
-            "destination": "/api/content"
+            "source": "/api/(.*)",
+            "destination": "/api/$1"
         },
         {
             "source": "/(.*)",

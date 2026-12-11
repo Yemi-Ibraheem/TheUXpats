@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { defaultContent, normalizeContent } from './content';
+
+const SESSION_KEY = 'uxpats_admin_pw';
 
 function Admin() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -10,6 +13,21 @@ function Admin() {
   const [content, setContent] = useState(defaultContent);
   const [loading, setLoading] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
+
+  useEffect(() => {
+    const cached = sessionStorage.getItem(SESSION_KEY);
+    if (!cached) return;
+    fetch('/api/auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: cached }),
+    })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.authenticated) setIsAuthenticated(true);
+      })
+      .catch(() => {});
+  }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -23,6 +41,7 @@ function Admin() {
       });
       const data = await res.json();
       if (data.authenticated) {
+        sessionStorage.setItem(SESSION_KEY, password);
         setIsAuthenticated(true);
       } else {
         setAuthError('Incorrect password.');
@@ -152,11 +171,20 @@ function Admin() {
   // --- Admin Panel (after login) ---
   return (
     <div className="container" style={{ paddingTop: '10rem', paddingBottom: '5rem', maxWidth: '800px' }}>
-      <div className="flex justify-between items-center mb-8">
+      <div className="flex justify-between items-center mb-8" style={{ flexWrap: 'wrap', gap: '1rem' }}>
         <h1 style={{ fontSize: '2.5rem' }}>CMS <span className="text-gradient">Admin</span></h1>
-        <button onClick={handleSave} className="btn-primary" disabled={loading}>
-          {loading ? 'Saving...' : 'Save Changes'}
-        </button>
+        <div className="flex items-center gap-4">
+          <Link
+            to="/mastermind"
+            className="btn-secondary"
+            style={{ textDecoration: 'none', fontSize: '0.95rem', padding: '0.7rem 1.4rem' }}
+          >
+            👑 Open Mastermind
+          </Link>
+          <button onClick={handleSave} className="btn-primary" disabled={loading}>
+            {loading ? 'Saving...' : 'Save Changes'}
+          </button>
+        </div>
       </div>
 
       {successMsg && (
