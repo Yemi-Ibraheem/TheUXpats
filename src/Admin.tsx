@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Eye, EyeOff } from 'lucide-react';
 import { defaultContent, normalizeContent } from './content';
 
 const SESSION_KEY = 'uxpats_admin_pw';
@@ -7,6 +8,7 @@ const SESSION_KEY = 'uxpats_admin_pw';
 function Admin() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [password, setPassword] = useState('');
+  const [passwordVisible, setPasswordVisible] = useState(false);
   const [authError, setAuthError] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
 
@@ -66,9 +68,17 @@ function Admin() {
     try {
       const res = await fetch('/api/content', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-password': sessionStorage.getItem(SESSION_KEY) || '',
+        },
         body: JSON.stringify(normalizeContent(content))
       });
+      if (res.status === 401) {
+        sessionStorage.removeItem(SESSION_KEY);
+        setIsAuthenticated(false);
+        setAuthError('Please sign in again before saving.');
+      }
       if (res.ok) {
         setSuccessMsg('Content saved successfully!');
         setTimeout(() => setSuccessMsg(''), 3000);
@@ -142,8 +152,9 @@ function Admin() {
             Enter the admin password to access the CMS.
           </p>
           <form onSubmit={handleLogin}>
+            <div style={{ position: 'relative' }}>
             <input
-              type="password"
+              type={passwordVisible ? 'text' : 'password'}
               placeholder="Password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -151,11 +162,27 @@ function Admin() {
                 ...inputStyle,
                 textAlign: 'center',
                 fontSize: '1.1rem',
-                padding: '1rem',
+                padding: '1rem 3rem 1rem 1rem',
                 marginBottom: '1.2rem'
               }}
               autoFocus
             />
+            <button
+              type="button"
+              aria-label="Hold to show password"
+              title="Hold to show password"
+              onPointerDown={(e) => { e.preventDefault(); setPasswordVisible(true); }}
+              onPointerUp={() => setPasswordVisible(false)}
+              onPointerLeave={() => setPasswordVisible(false)}
+              onPointerCancel={() => setPasswordVisible(false)}
+              onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); setPasswordVisible(true); } }}
+              onKeyUp={(e) => { if (e.key === ' ' || e.key === 'Enter') setPasswordVisible(false); }}
+              onBlur={() => setPasswordVisible(false)}
+              style={{ position: 'absolute', right: '0.65rem', top: '42%', transform: 'translateY(-50%)', display: 'grid', placeItems: 'center', border: 0, background: 'transparent', color: '#a1a1aa', padding: '0.4rem', cursor: 'pointer' }}
+            >
+              {passwordVisible ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+            </div>
             {authError && (
               <p style={{ color: '#ef4444', fontSize: '0.85rem', marginBottom: '1rem' }}>{authError}</p>
             )}

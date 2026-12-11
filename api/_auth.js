@@ -1,17 +1,7 @@
 import crypto from 'node:crypto';
-import mongoose from 'mongoose';
+import { getValue, insertValue, replaceVersionedValue } from './_supabase.js';
 
-const schema = new mongoose.Schema({}, { strict: false, collection: 'mastermind_auth' });
-const AuthState = mongoose.models.MastermindAuth || mongoose.model('MastermindAuth', schema);
-
-let connected;
-async function connect() {
-  if (mongoose.connection.readyState !== 1) {
-    if (!process.env.MONGODB_URI) throw new Error('MONGODB_URI is not configured.');
-    connected ||= mongoose.connect(process.env.MONGODB_URI, { dbName: 'uxpats' });
-    await connected;
-  }
-}
+const authKey = 'mastermind_auth';
 
 export function hashSecret(secret, salt) {
   return crypto.scryptSync(secret, salt, 64).toString('hex');
@@ -24,8 +14,8 @@ export function safeEqual(a, b) {
 }
 
 export async function verifyAdminPassword(password) {
-  await connect();
-  const state = await AuthState.findOne({ key: 'admin' }).lean();
+  if (typeof password !== 'string' || password.length === 0 || password.length > 256) return false;
+  const state = await getValue(authKey);
   if (state?.passwordHash && state?.passwordSalt) {
     return safeEqual(hashSecret(password, state.passwordSalt), state.passwordHash);
   }
@@ -33,7 +23,6 @@ export async function verifyAdminPassword(password) {
 }
 
 export async function requestPasswordReset() {
-  await connect();
   const email = process.env.ADMIN_EMAIL;
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.RESET_EMAIL_FROM;
@@ -41,41 +30,63 @@ export async function requestPasswordReset() {
 
   const token = crypto.randomBytes(32).toString('base64url');
   const tokenSalt = crypto.randomBytes(16).toString('hex');
-  const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
-  await AuthState.findOneAndUpdate(
-    { key: 'admin' },
-    { $set: { resetHash: hashSecret(token, tokenSalt), resetSalt: tokenSalt, resetExpiresAt: expiresAt } },
-    { upsert: true }
-  );
-
+  const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
   const origin = process.env.PUBLIC_SITE_URL || 'https://www.theuxpats.com';
-  const link = `${origin}/mastermind#reset=${encodeURIComponent(token)}`;
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      from,
-      to: [email],
-      subject: 'Reset your UXpats Mastermind password',
-      text: `Use this link to reset your Mastermind password. It expires in 30 minutes.\n\n${link}\n\nIf you did not request this, you can ignore this email.`,
-    }),
-  });
-  if (!response.ok) {
-    await AuthState.updateOne({ key: 'admin' }, { $unset: { resetHash: 1, resetSalt: 1, resetExpiresAt: 1 } });
-    throw new Error(`Email provider rejected reset message (${response.status}).`);
+  const link = new URL('/mastermind', origin);
+  link.hash = `reset=${encodeURIComponent(token)}`;
+  const state = await getValue(authKey);
+  if (Date.now() - (state?.resetRequestedAt ?? 0) < 60_000) return false;
+
+  const revision = crypto.randomUUID();
+  const pending = {
+    ...state,
+    revision,
+    resetHash: hashSecret(token, tokenSalt),
+    resetSalt: tokenSalt,
+    resetExpiresAt: expiresAt,
+    resetRequestedAt: Date.now(),
+  };
+  const reserved = state
+    ? await replaceVersionedValue(authKey, state.revision, pending)
+    : await insertValue(authKey, pending);
+  if (!reserved) return false;
+
+  try {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from,
+        to: [email],
+        subject: 'Reset your UXpats Mastermind password',
+        text: `Use this link to reset your Mastermind password. It expires in 30 minutes.\n\n${link}\n\nIf you did not request this, you can ignore this email.`,
+      }),
+    });
+    if (!response.ok) {
+      const details = await response.json().catch(() => null);
+      const code = /^[a-z_]+$/.test(details?.name || '') ? ` ${details.name}` : '';
+      throw new Error(`Email provider rejected reset message (${response.status}${code}).`);
+    }
+    return true;
+  } catch (error) {
+    await replaceVersionedValue(authKey, revision, {
+      ...state,
+      revision: crypto.randomUUID(),
+      resetRequestedAt: pending.resetRequestedAt,
+    });
+    throw error;
   }
 }
 
 export async function completePasswordReset(token, password) {
-  await connect();
-  const state = await AuthState.findOne({ key: 'admin' }).lean();
+  if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token)) return false;
+  const state = await getValue(authKey);
   if (!state?.resetHash || !state?.resetSalt || !state?.resetExpiresAt || new Date(state.resetExpiresAt) < new Date()) return false;
   if (!safeEqual(hashSecret(token, state.resetSalt), state.resetHash)) return false;
-
   const passwordSalt = crypto.randomBytes(16).toString('hex');
-  await AuthState.updateOne(
-    { key: 'admin', resetHash: state.resetHash },
-    { $set: { passwordHash: hashSecret(password, passwordSalt), passwordSalt }, $unset: { resetHash: 1, resetSalt: 1, resetExpiresAt: 1 } }
-  );
-  return true;
+  return replaceVersionedValue(authKey, state.revision, {
+    revision: crypto.randomUUID(),
+    passwordHash: hashSecret(password, passwordSalt),
+    passwordSalt,
+  });
 }

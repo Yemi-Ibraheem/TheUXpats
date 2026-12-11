@@ -1,4 +1,10 @@
 {
+    "crons": [
+        {
+            "path": "/api/mastermind-todo-cron",
+            "schedule": "0 3 * * *"
+        }
+    ],
     "rewrites": [
         {
             "source": "/api/(.*)",

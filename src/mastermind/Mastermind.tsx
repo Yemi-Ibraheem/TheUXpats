@@ -47,6 +47,7 @@ import {
 import { FocusTimerBar } from './FocusTimerBar';
 import { ProjectDrawer } from './ProjectDrawer';
 import { JournalDrawer } from './JournalDrawer';
+import { DailyTodo } from './DailyTodo';
 
 const SESSION_KEY = 'uxpats_admin_pw';
 
@@ -342,8 +343,8 @@ export default function Mastermind() {
     setResetMessage('');
     try {
       const response = await fetch('/api/password-reset', { method: 'POST' });
-      if (!response.ok) throw new Error('Request failed');
       const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Request failed');
       setResetMessage(result.message);
     } catch {
       setResetMessage('Could not submit the request. Please try again.');
@@ -646,6 +647,7 @@ export default function Mastermind() {
     () => buildHeatmapDays(data?.activityLog || {}),
     [data?.activityLog]
   );
+  const todoProjectIds = useMemo(() => new Set(data?.projects.map(({ id }) => id)), [data?.projects]);
 
   // ---------- Login Gate ----------
   if (!isAuthenticated) {
@@ -1120,6 +1122,12 @@ export default function Mastermind() {
             <button type="button" className="mm-btn" onClick={() => setJournalOpen(true)}>
               <BookOpen size={14} color="var(--mm-gold-bright)" /> Journal
             </button>
+            <DailyTodo
+              password={adminPassword}
+              canAutoOpen={!journalOpen && !editingProject && !syncMenuOpen}
+              projectIds={todoProjectIds}
+              onOpenProject={(id) => setEditingProject(data?.projects.find((project) => project.id === id) ?? null)}
+            />
 
             <button type="button" className="mm-btn" onClick={() => setSyncMenuOpen((v) => !v)}>
               <RefreshCw size={14} className={syncBusy ? 'mm-spin' : ''} /> Notion Sync

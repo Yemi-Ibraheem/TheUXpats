@@ -7,6 +7,7 @@ import mongoose from 'mongoose';
 import cors from 'cors';
 import { getDefaultMastermindData } from './api/_mastermindSeed.js';
 import { runNotionSync } from './api/notion-sync.js';
+import { createDailyTodoHandler } from './api/mastermind-todo.js';
 
 const app = express();
 const PORT = 3001;
@@ -111,6 +112,25 @@ function readLocalMastermind() {
 function writeLocalMastermind(payload) {
   fs.writeFileSync(LOCAL_MM_FILE, JSON.stringify(payload, null, 2), 'utf8');
 }
+
+const localBriefs = new Map();
+app.all('/api/mastermind-todo', createDailyTodoHandler({
+  verify: (password) => verifyAdminRequest({ headers: { 'x-admin-password': password } }),
+  readProjects: async () => useMongo
+    ? (await Mastermind.findOne({}).lean()) ?? getDefaultMastermindData()
+    : readLocalMastermind(),
+  read: (key) => localBriefs.get(key),
+  insert: (key, value) => {
+    if (localBriefs.has(key)) return false;
+    localBriefs.set(key, value);
+    return true;
+  },
+  replace: (key, revision, value) => {
+    if (localBriefs.get(key)?.revision !== revision) return false;
+    localBriefs.set(key, value);
+    return true;
+  },
+}));
 
 // --- Default Content ---
 let localContentCache = {

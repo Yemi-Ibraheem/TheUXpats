@@ -1,24 +1,5 @@
-import mongoose from 'mongoose';
-
-// --- MongoDB Connection ---
-let cachedDb = null;
-
-async function connectToDatabase() {
-    if (cachedDb && mongoose.connection.readyState === 1) {
-        return cachedDb;
-    }
-    const uri = process.env.MONGODB_URI;
-    if (!uri) {
-        throw new Error('MONGODB_URI environment variable is not set.');
-    }
-    await mongoose.connect(uri, { dbName: 'uxpats' });
-    cachedDb = mongoose.connection;
-    return cachedDb;
-}
-
-// --- Mongoose Schema ---
-const contentSchema = new mongoose.Schema({}, { strict: false });
-const Content = mongoose.models.Content || mongoose.model('Content', contentSchema);
+import { ensureValue, setValue } from './_supabase.js';
+import { verifyAdminPassword } from './_auth.js';
 
 // --- Default Content (used to seed the database) ---
 const defaultContent = {
@@ -59,24 +40,18 @@ const defaultContent = {
 // --- Serverless Function Handler ---
 export default async function handler(req, res) {
     try {
-        await connectToDatabase();
-
         if (req.method === 'GET') {
-            let doc = await Content.findOne({});
-            if (!doc) {
-                // Seed with default content if nothing is in the database yet
-                doc = await Content.create(defaultContent);
-            }
-            const obj = doc.toObject();
-            delete obj._id;
-            delete obj.__v;
-            return res.status(200).json(obj);
+            const content = await ensureValue('content', defaultContent);
+            return res.status(200).json(content);
         }
 
         if (req.method === 'POST') {
+            if (!(await verifyAdminPassword(req.headers['x-admin-password']))) {
+                return res.status(401).json({ error: 'Unauthorized' });
+            }
             const newContent = req.body;
             // Upsert: update the single document, or create it if it doesn't exist
-            await Content.findOneAndUpdate({}, newContent, { upsert: true, new: true, overwrite: true });
+            await setValue('content', newContent);
             return res.status(200).json({ success: true });
         }
 

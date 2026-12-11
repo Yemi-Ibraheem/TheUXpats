@@ -1,33 +1,14 @@
-import mongoose from 'mongoose';
 import {
   getDefaultMastermindData,
   createDefaultSoftwareDevKpis,
   createDefaultMarketingKpis,
 } from './_mastermindSeed.js';
 import { verifyAdminPassword } from './_auth.js';
+import { ensureValue, setValue } from './_supabase.js';
 
 const DEFAULT_ROOT_PAGE_ID = 'c45590eabe1c4121942e07b261b94f31';
 const DEFAULT_DEV_KPIS_PAGE_ID = '433b8fb3-d630-8170-b3da-f40d368cb9c8';
 const DEFAULT_MKT_KPIS_PAGE_ID = '433b8fb3-d630-812d-aa24-d16f37af85fa';
-
-let cachedDb = null;
-
-async function connectToDatabase() {
-  if (cachedDb && mongoose.connection.readyState === 1) {
-    return cachedDb;
-  }
-  const uri = process.env.MONGODB_URI;
-  if (!uri) {
-    throw new Error('MONGODB_URI environment variable is not set.');
-  }
-  await mongoose.connect(uri, { dbName: 'uxpats' });
-  cachedDb = mongoose.connection;
-  return cachedDb;
-}
-
-const mastermindSchema = new mongoose.Schema({}, { strict: false });
-const Mastermind =
-  mongoose.models.Mastermind || mongoose.model('Mastermind', mastermindSchema);
 
 const STATUS_TO_EMOJI = {
   active: '🕔',
@@ -84,7 +65,7 @@ function normalizeProjectKey(name) {
     .replace(/[^a-z0-9]/g, '');
 }
 
-async function fetchAllChildBlocks(pageId, headers) {
+async function fetchAllChildBlocks(pageId, headers, signal) {
   const all = [];
   let cursor = undefined;
   let guard = 0;
@@ -95,7 +76,7 @@ async function fetchAllChildBlocks(pageId, headers) {
     url.searchParams.set('page_size', '100');
     if (cursor) url.searchParams.set('start_cursor', cursor);
 
-    const resp = await fetch(url.toString(), { headers });
+    const resp = await fetch(url.toString(), { headers, signal });
     if (!resp.ok) {
       const errText = await resp.text();
       throw new Error(`Notion blocks fetch failed (${resp.status}): ${errText.slice(0, 120)}`);
@@ -168,8 +149,8 @@ function formatKpiToTodoBlock(kpi) {
   };
 }
 
-async function pullKpiChecklistPage(pageId, trackField, projects, headers) {
-  const blocks = await fetchAllChildBlocks(pageId, headers);
+async function pullKpiChecklistPage(pageId, trackField, projects, headers, signal) {
+  const blocks = await fetchAllChildBlocks(pageId, headers, signal);
   const byKey = new Map();
   for (const p of projects) {
     byKey.set(normalizeProjectKey(p.name), p);
@@ -359,6 +340,7 @@ export async function runNotionSync({
   devKpisPageId,
   marketingKpisPageId,
   projects,
+  signal,
 }) {
   const notionKey = process.env.NOTION_API_KEY;
   if (!notionKey) {
@@ -449,7 +431,7 @@ export async function runNotionSync({
 
   // mode === 'pull' — Pull Projects board + KPIs Development + KPIs Marketing checklists
   const targetRoot = formatUuid(rootPageId || DEFAULT_ROOT_PAGE_ID);
-  const blocks = await fetchAllChildBlocks(targetRoot, headers);
+  const blocks = await fetchAllChildBlocks(targetRoot, headers, signal);
   let currentCategory = 'software_now';
   const existing = Array.isArray(projects) ? JSON.parse(JSON.stringify(projects)) : [];
   const byNotionId = new Map();
@@ -522,14 +504,17 @@ export async function runNotionSync({
   // Pull both Notion KPI checklist pages into Mastermind
   let devKpiSynced = 0;
   let mktKpiSynced = 0;
+  let partial = false;
   try {
-    devKpiSynced = await pullKpiChecklistPage(devPageId, 'devKpis', existing, headers);
+    devKpiSynced = await pullKpiChecklistPage(devPageId, 'devKpis', existing, headers, signal);
   } catch (e) {
+    partial = true;
     console.warn('Could not pull KPIs Development:', e.message);
   }
   try {
-    mktKpiSynced = await pullKpiChecklistPage(mktPageId, 'marketingKpis', existing, headers);
+    mktKpiSynced = await pullKpiChecklistPage(mktPageId, 'marketingKpis', existing, headers, signal);
   } catch (e) {
+    partial = true;
     console.warn('Could not pull KPIs Marketing:', e.message);
   }
 
@@ -537,6 +522,7 @@ export async function runNotionSync({
     configured: true,
     synced: true,
     mode: 'pull',
+    partial,
     updatedCount,
     addedCount,
     devKpiSynced,
@@ -548,20 +534,15 @@ export async function runNotionSync({
 }
 
 export default async function handler(req, res) {
-  if (!(await verifyAdmin(req))) {
-    return res.status(401).json({ error: 'Unauthorized' });
-  }
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
   try {
-    await connectToDatabase();
-    let doc = await Mastermind.findOne({});
-    if (!doc) {
-      doc = await Mastermind.create(getDefaultMastermindData());
+    if (!(await verifyAdmin(req))) {
+      return res.status(401).json({ error: 'Unauthorized' });
     }
-    const current = doc.toObject();
+    const current = await ensureValue('mastermind', getDefaultMastermindData());
     const mode = req.body?.mode === 'push' ? 'push' : 'pull';
 
     const result = await runNotionSync({
@@ -594,9 +575,7 @@ export default async function handler(req, res) {
       };
       delete nextPayload._id;
       delete nextPayload.__v;
-      await Mastermind.findOneAndReplace({}, nextPayload, {
-        upsert: true,
-      });
+      await setValue('mastermind', nextPayload);
       return res.status(200).json({ ...result, data: nextPayload });
     }
 
