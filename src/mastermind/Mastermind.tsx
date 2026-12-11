@@ -97,6 +97,49 @@ function computeStreak(activityLog: Record<string, number>): number {
   return streak;
 }
 
+function normalizeMastermindData(raw: Partial<MastermindData> | null | undefined): MastermindData {
+  const safeProjects: MastermindProject[] = Array.isArray(raw?.projects)
+    ? raw.projects.map((p) => ({
+        ...p,
+        phaseMode: p.phaseMode === 'marketing' ? 'marketing' : 'developing',
+        isHashirama: Boolean(p.isHashirama),
+        devGoal: p.devGoal || 'Build MVP & release publicly',
+        marketingGoal: p.marketingGoal || 'Grow users & revenue',
+        devKpis: Array.isArray(p.devKpis) ? p.devKpis : [],
+        marketingKpis: Array.isArray(p.marketingKpis) ? p.marketingKpis : [],
+        metrics: {
+          mrr: p.metrics?.mrr || 0,
+          totalRevenue: p.metrics?.totalRevenue || 0,
+          users: p.metrics?.users || 0,
+          currency: p.metrics?.currency === '$' ? '$' : '£',
+        },
+        focusMinutesLogged: p.focusMinutesLogged || 0,
+      }))
+    : [];
+
+  return {
+    schemaVersion: raw?.schemaVersion || 2,
+    activeSlotCap: raw?.activeSlotCap || 3,
+    projects: safeProjects,
+    journal: Array.isArray(raw?.journal) ? raw.journal : [],
+    activityLog: raw?.activityLog && typeof raw.activityLog === 'object' ? raw.activityLog : {},
+    notionSync: {
+      lastSyncedAt: raw?.notionSync?.lastSyncedAt || null,
+      lastDirection: raw?.notionSync?.lastDirection || null,
+      autoRefreshInterval: raw?.notionSync?.autoRefreshInterval || 'daily',
+      rootPageId: raw?.notionSync?.rootPageId || 'c45590eabe1c4121942e07b261b94f31',
+      rootPageUrl:
+        raw?.notionSync?.rootPageUrl ||
+        'https://app.notion.com/p/Projects-c45590eabe1c4121942e07b261b94f31',
+      devKpisPageId: raw?.notionSync?.devKpisPageId || NOTION_KPI_PAGES.devId,
+      devKpisPageUrl: raw?.notionSync?.devKpisPageUrl || NOTION_KPI_PAGES.devUrl,
+      marketingKpisPageId: raw?.notionSync?.marketingKpisPageId || NOTION_KPI_PAGES.marketingId,
+      marketingKpisPageUrl: raw?.notionSync?.marketingKpisPageUrl || NOTION_KPI_PAGES.marketingUrl,
+    },
+    updatedAt: raw?.updatedAt || new Date().toISOString(),
+  };
+}
+
 export default function Mastermind() {
   const [adminPassword, setAdminPassword] = useState<string>(
     () => sessionStorage.getItem(SESSION_KEY) || ''
@@ -144,7 +187,7 @@ export default function Mastermind() {
           return;
         }
         if (!res.ok) throw new Error('Failed to load Mastermind');
-        const json: MastermindData = await res.json();
+        const json = normalizeMastermindData(await res.json());
         setData(json);
         const firstActive = json.projects.find((p) => p.status === 'active');
         if (firstActive) setFocusProjectId(firstActive.id);
@@ -223,7 +266,7 @@ export default function Mastermind() {
         });
         const result = await res.json();
         if (result.data) {
-          setData(result.data);
+          setData(normalizeMastermindData(result.data));
         }
         if (!silent) {
           showToast(result.message || 'Notion sync complete.');

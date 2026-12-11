@@ -595,10 +595,8 @@ export default async function handler(req, res) {
       };
       delete nextPayload._id;
       delete nextPayload.__v;
-      await Mastermind.findOneAndUpdate({}, nextPayload, {
+      await Mastermind.findOneAndReplace({}, nextPayload, {
         upsert: true,
-        new: true,
-        overwrite: true,
       });
       return res.status(200).json({ ...result, data: nextPayload });
     }

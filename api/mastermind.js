@@ -44,10 +44,9 @@ export default async function handler(req, res) {
           if (Array.isArray(old.journal) && old.journal.length > 0) seeded.journal = old.journal;
           if (old.activityLog) seeded.activityLog = { ...seeded.activityLog, ...old.activityLog };
         }
-        doc = await Mastermind.findOneAndUpdate({}, seeded, {
+        doc = await Mastermind.findOneAndReplace({}, seeded, {
           upsert: true,
-          new: true,
-          overwrite: true,
+          returnDocument: 'after',
         });
       }
       const obj = doc.toObject();
@@ -61,10 +60,8 @@ export default async function handler(req, res) {
         ...req.body,
         updatedAt: new Date().toISOString(),
       };
-      await Mastermind.findOneAndUpdate({}, payload, {
+      await Mastermind.findOneAndReplace({}, payload, {
         upsert: true,
-        new: true,
-        overwrite: true,
       });
       return res.status(200).json({ success: true, updatedAt: payload.updatedAt });
     }
