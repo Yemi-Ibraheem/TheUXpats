@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { getDefaultMastermindData } from './_mastermindSeed.js';
+import { verifyAdminPassword } from './_auth.js';
 
 let cachedDb = null;
 
@@ -20,15 +21,13 @@ const mastermindSchema = new mongoose.Schema({}, { strict: false });
 const Mastermind =
   mongoose.models.Mastermind || mongoose.model('Mastermind', mastermindSchema);
 
-function verifyAdmin(req) {
-  const adminPassword = process.env.ADMIN_PASSWORD;
-  if (!adminPassword) return false;
+async function verifyAdmin(req) {
   const headerPassword = req.headers['x-admin-password'];
-  return typeof headerPassword === 'string' && headerPassword === adminPassword;
+  return typeof headerPassword === 'string' && verifyAdminPassword(headerPassword);
 }
 
 export default async function handler(req, res) {
-  if (!verifyAdmin(req)) {
+  if (!(await verifyAdmin(req))) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
 

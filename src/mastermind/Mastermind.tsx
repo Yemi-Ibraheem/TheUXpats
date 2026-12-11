@@ -148,6 +148,11 @@ export default function Mastermind() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [authChecking, setAuthChecking] = useState(Boolean(sessionStorage.getItem(SESSION_KEY)));
   const [authError, setAuthError] = useState('');
+  const [resetToken, setResetToken] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('reset') || new URLSearchParams(window.location.search).get('reset') || '');
+  const [resetMode, setResetMode] = useState(Boolean(new URLSearchParams(window.location.hash.slice(1)).get('reset') || new URLSearchParams(window.location.search).get('reset')));
+  const [resetPassword, setResetPassword] = useState('');
+  const [resetMessage, setResetMessage] = useState('');
+  const [resetBusy, setResetBusy] = useState(false);
 
   const [data, setData] = useState<MastermindData | null>(null);
   const [loading, setLoading] = useState(false);
@@ -326,6 +331,45 @@ export default function Mastermind() {
     setAdminPassword('');
     setIsAuthenticated(false);
     setData(null);
+  };
+
+  const requestReset = async () => {
+    setResetBusy(true);
+    setResetMessage('');
+    try {
+      const response = await fetch('/api/password-reset', { method: 'POST' });
+      if (!response.ok) throw new Error('Request failed');
+      const result = await response.json();
+      setResetMessage(result.message);
+    } catch {
+      setResetMessage('Could not submit the request. Please try again.');
+    } finally {
+      setResetBusy(false);
+    }
+  };
+
+  const submitPasswordReset = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setResetBusy(true);
+    setResetMessage('');
+    try {
+      const response = await fetch('/api/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: resetToken, password: resetPassword }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Reset failed.');
+      setResetMode(false);
+      setResetToken('');
+      setResetPassword('');
+      window.history.replaceState({}, '', '/mastermind');
+      setResetMessage('Password updated. Sign in with your new password.');
+    } catch (error) {
+      setResetMessage(error instanceof Error ? error.message : 'Reset failed.');
+    } finally {
+      setResetBusy(false);
+    }
   };
 
   const awardActivityXp = (
@@ -617,7 +661,14 @@ export default function Mastermind() {
             Enter your UXpats admin password to unlock your morning command center.
           </p>
 
-          <form onSubmit={handleLogin}>
+          {resetMode ? (
+            <form onSubmit={submitPasswordReset}>
+              <input type="password" className="mm-input" placeholder="New password (12+ characters)" minLength={12} maxLength={256} required value={resetPassword} onChange={(e) => setResetPassword(e.target.value)} style={{ width: '100%', textAlign: 'center', padding: '0.85rem 1rem', fontSize: '1rem', marginBottom: '0.9rem' }} />
+              {resetMessage && <div style={{ color: 'var(--mm-muted)', fontSize: '0.82rem', marginBottom: '0.85rem' }}>{resetMessage}</div>}
+              <button type="submit" className="mm-btn mm-btn-gold" style={{ width: '100%', justifyContent: 'center', padding: '0.75rem' }} disabled={resetBusy}><Lock size={15} /> {resetBusy ? 'Updating...' : 'Set New Password'}</button>
+              <button type="button" className="mm-btn" onClick={() => setResetMode(false)} style={{ width: '100%', justifyContent: 'center', marginTop: '0.65rem' }}>Back to sign in</button>
+            </form>
+          ) : <form onSubmit={handleLogin}>
             <input
               type="password"
               className="mm-input"
@@ -646,7 +697,12 @@ export default function Mastermind() {
             >
               <Lock size={15} /> {authChecking ? 'Unlocking Realm...' : 'Enter Mastermind'}
             </button>
-          </form>
+          </form>}
+
+          {!resetMode && <div style={{ marginTop: '0.9rem' }}>
+            <button type="button" className="mm-btn" onClick={requestReset} disabled={resetBusy} style={{ width: '100%', justifyContent: 'center' }}>{resetBusy ? 'Sending...' : 'Forgot password? Send reset link'}</button>
+            {resetMessage && <div role="status" style={{ color: 'var(--mm-muted)', fontSize: '0.82rem', marginTop: '0.65rem' }}>{resetMessage}</div>}
+          </div>}
 
           <div style={{ marginTop: '1.4rem' }}>
             <Link to="/" style={{ fontSize: '0.78rem', color: 'var(--mm-dim)', textDecoration: 'none' }}>

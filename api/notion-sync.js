@@ -4,6 +4,7 @@ import {
   createDefaultSoftwareDevKpis,
   createDefaultMarketingKpis,
 } from './_mastermindSeed.js';
+import { verifyAdminPassword } from './_auth.js';
 
 const DEFAULT_ROOT_PAGE_ID = 'c45590eabe1c4121942e07b261b94f31';
 const DEFAULT_DEV_KPIS_PAGE_ID = '433b8fb3-d630-8170-b3da-f40d368cb9c8';
@@ -36,11 +37,9 @@ const STATUS_TO_EMOJI = {
   bin: '',
 };
 
-function verifyAdmin(req) {
-  const adminPassword = process.env.ADMIN_PASSWORD;
-  if (!adminPassword) return false;
+async function verifyAdmin(req) {
   const headerPassword = req.headers['x-admin-password'];
-  return typeof headerPassword === 'string' && headerPassword === adminPassword;
+  return typeof headerPassword === 'string' && verifyAdminPassword(headerPassword);
 }
 
 function parseNotionTitleAndStatus(rawTitle, category) {
@@ -549,7 +548,7 @@ export async function runNotionSync({
 }
 
 export default async function handler(req, res) {
-  if (!verifyAdmin(req)) {
+  if (!(await verifyAdmin(req))) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
   if (req.method !== 'POST') {
