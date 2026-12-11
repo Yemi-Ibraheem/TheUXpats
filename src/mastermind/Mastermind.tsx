@@ -330,6 +330,8 @@ export default function Mastermind() {
         setAdminPassword(passwordInput);
         setIsAuthenticated(true);
         await loadMastermind(passwordInput);
+      } else if (res.status >= 500) {
+        setAuthError(json.error || 'Server error — check ADMIN_PASSWORD is set in Vercel.');
       } else {
         setAuthError('Invalid admin password.');
       }
