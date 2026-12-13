@@ -1,4 +1,5 @@
 import defaultContentJson from './data/content.json';
+import original from './data/original.json';
 
 type PillarItem = {
   title: string;
@@ -75,8 +76,21 @@ const normalizePillarItems = (value: unknown): SiteContent['pillars']['items'] =
   }) as SiteContent['pillars']['items'];
 };
 
+// Upgrade the original seed copy without writing to the CMS or replacing custom text.
+function upgradeSeed(value: unknown, old: unknown, next: unknown): unknown {
+  if (typeof old === 'string') return value === old ? next : value;
+  if (Array.isArray(old) && Array.isArray(value) && Array.isArray(next)) {
+    return value.map((v, i) => upgradeSeed(v, old[i], next[i]));
+  }
+  if (old && typeof old === 'object' && value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([key, v]) =>
+      [key, upgradeSeed(v, asObject(old)[key], asObject(next)[key])]));
+  }
+  return value;
+}
+
 export const normalizeContent = (value: unknown): SiteContent => {
-  const data = asObject(value);
+  const data = asObject(upgradeSeed(value, original, defaultContent));
   const hero = asObject(data.hero);
   const pillars = asObject(data.pillars);
   const aiSection = asObject(data.aiSection);

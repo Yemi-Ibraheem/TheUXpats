@@ -5,6 +5,36 @@ import { defaultContent, normalizeContent } from './content';
 
 const SESSION_KEY = 'uxpats_admin_pw';
 
+type Brief = { name: string; email: string; message: string; service: string; created: string };
+
+function Inbox() {
+  const [entries, setEntries] = useState<Brief[]>([]);
+  const [status, setStatus] = useState('');
+  async function load() {
+    setStatus('Loading…');
+    try {
+      const response = await fetch('/api/enquiries', {
+        headers: { 'x-admin-password': sessionStorage.getItem(SESSION_KEY) || '' },
+      });
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      setEntries(data.entries);
+      setStatus(data.preview ? 'Local preview only. Cleared on restart.' : 'Latest 100 enquiries');
+    } catch {
+      setStatus('Unable to load enquiries. Check your session and retry.');
+    }
+  }
+  return <details onToggle={event => { if (event.currentTarget.open) void load(); }}>
+    <summary style={{cursor:'pointer'}}>Project enquiries and course waitlist</summary>
+    <p style={{margin:'1rem 0'}}>{status} <button onClick={load}>Refresh</button></p>
+    {entries.map((entry, i) => <div key={i} style={{borderTop:'1px solid #444', padding:'1rem 0', overflowWrap:'anywhere'}}>
+      <strong>{entry.service} · {new Date(entry.created).toLocaleString()}</strong>
+      <p>{entry.name} · <a style={{color:'#75ec98'}} href={'mailto:' + encodeURIComponent(entry.email)}>{entry.email}</a></p>
+      <p style={{whiteSpace:'pre-wrap'}}>{entry.message}</p>
+    </div>)}
+  </details>;
+}
+
 function Admin() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [password, setPassword] = useState('');
@@ -214,6 +244,7 @@ function Admin() {
         </div>
       </div>
 
+      <div style={sectionStyle}><Inbox /></div>
       {successMsg && (
         <div style={{ background: 'rgba(16,138,68,0.2)', color: '#3AB44A', padding: '1rem', borderRadius: '8px', marginBottom: '2rem', border: '1px solid rgba(58,180,74,0.3)' }}>
           {successMsg}
@@ -236,6 +267,8 @@ function Admin() {
 
         <label style={labelStyle}>Primary Button</label>
         <input style={inputStyle} value={content.hero.primaryButton} onChange={(e) => handleChange(['hero', 'primaryButton'], e.target.value)} />
+        <label style={labelStyle}>Secondary Button</label>
+        <input style={inputStyle} value={content.hero.secondaryButton} onChange={(e) => handleChange(['hero', 'secondaryButton'], e.target.value)} />
       </div>
 
       <div style={sectionStyle}>

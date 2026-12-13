@@ -1,0 +1,85 @@
+export const services = [
+  {
+    path: '/design',
+    name: 'Design',
+    outcome: 'Clickable prototype',
+    service: 'UX and product design',
+    intro: 'See where customers get stuck. We turn your idea into a prototype you can put in their hands before you pay for development.',
+    concept: 'Finding a cabin and choosing dates',
+    prompt: 'Which part of the experience do you want to improve?',
+    offers: [
+      ['UX audit and strategy', 'If customers drop out of a journey, we review it screen by screen and rank the fixes by impact and effort.'],
+      ['Research and usability testing', 'Find out how customers use your product. We plan the sessions, watch people try real tasks and explain what to change.'],
+      ['Product design and prototyping', 'Take a new idea or a redesign from rough sketches to a clickable prototype, with screen designs your developers can use.'],
+      ['Design workshops and coaching', 'Bring your team and a real product problem. We work through it together and leave you with a method you can use again.'],
+    ],
+    process: [
+      ['Discover', 'Pick a customer task', 'Show us what happens today, from the first click to the point someone gives up. We agree what a good outcome looks like.', 'A map of the journey and a question to test.'],
+      ['Sketch', 'Compare possible routes', 'We sketch different ways to complete the task. You review the options with us and flag anything your team can’t support.', 'A chosen flow with the important screens sketched out.'],
+      ['Test', 'Watch customers try it', 'We connect the screens into a prototype and watch people use it. You can see where they hesitate and help decide what changes.', 'A clickable prototype and findings from the sessions.'],
+      ['Hand over', 'Prepare the design for development', 'We revise the screens, cover errors and empty states, then walk your developers through the decisions.', 'Final layouts, interaction notes and a list of open questions.'],
+    ],
+    examples: [
+      { project: 'cultif', title: 'Two ways to set up a profile', text: 'Cultif users can describe how they cook by voice or tap through options. Both routes lead to a summary they can correct before saving.' },
+      { project: 'extra', title: 'One price for the client', text: 'A freelancer needs to see hours, rates and review time. Their client needs a price. Extra Work separates the private estimate from the figure they share.' },
+    ],
+    close: 'What should we prototype?',
+    next: 'Send us a sketch, a link or a description of the task. We’ll suggest what to test first.',
+  },
+  {
+    path: '/build',
+    name: 'Build',
+    outcome: 'Live website or app',
+    service: 'Website or app',
+    intro: 'Bring a brief or a finished design. We build interactive websites, 3D experiences and apps around the job your customers need to do.',
+    concept: 'Booking a stay on the website',
+    prompt: 'What should a visitor be able to do at launch?',
+    offers: [
+      ['Websites and landing pages', 'Give visitors a clear path to book, buy or enquire. We build responsive pages and connect the forms to your existing tools.'],
+      ['3D and interactive experiences', 'Let visitors explore a product, move through a story or try a feature. We build for touch and keyboard, with reduced-motion options.'],
+      ['Web apps and MVPs', 'Launch the smallest useful version of your product. We build the key workflow, from the interface to the data it needs.'],
+      ['Development for agencies', 'Bring us an approved design or a feature your team needs help shipping. We agree how to work in your codebase and hand it back to your team.'],
+    ],
+    process: [
+      ['Scope', 'Agree on the first release', 'You show us the brief, designs and existing tools. Together we choose the one task the first version must do well.', 'A release plan with features, dependencies and acceptance criteria.'],
+      ['Build', 'Try a working version early', 'We build the main interaction first. You try it on your own device and tell us what feels right before we add the rest.', 'A working preview you can share with your team.'],
+      ['Check', 'Test the full journey', 'We check the flow on mobile and desktop, including keyboard use, loading, errors and the connections to your other tools.', 'A tested release candidate and a checklist for sign-off.'],
+      ['Launch', 'Go live together', 'Once you approve the preview, we publish it, run the main journey again and show your team how to manage it.', 'A live product, access to the project and handover notes.'],
+    ],
+    examples: [
+      { project: 'extra', title: 'A working quote calculator', text: 'Extra Work turns a change request into a price. Try changing the hours or the rate to see the fee update immediately.' },
+      { project: 'anime', title: 'A discussion beside the player', text: 'TalkAnime puts the conversation in the browser alongside the episode. Viewers can follow the thread without leaving the show.' },
+    ],
+    close: 'What do you want to launch?',
+    next: 'Tell us what you have so far and who will use it. We’ll help you choose what belongs in the first release.',
+  },
+  {
+    path: '/automate',
+    name: 'Automate',
+    outcome: 'Automated workflows',
+    service: 'AI implementation',
+    intro: 'Show us a task your team keeps repeating. We connect your tools, automate the routine steps and put people in charge of the decisions.',
+    concept: 'One booking triggers four actions',
+    prompt: 'Which task takes up time, how often does it happen and what tools do you use?',
+    offers: [
+      ['Efficiency audit', 'See where team time goes. We map one process, measure the effort and rank the steps worth automating.'],
+      ['Workflow integrations', 'Connect forms, calendars, inboxes and customer records so your team can stop copying the same information between tools.'],
+      ['AI assistants and pilots', 'Try an assistant on one task, such as sorting enquiries or drafting replies. You choose what needs approval and what to do when it’s unsure.'],
+      ['AI workshops and coaching', 'Practise a workflow with your team using representative examples. We cover how to check results, correct errors and hand a task back to a person.'],
+    ],
+    process: [
+      ['Map', 'Follow one real task', 'Walk us through a recent example. We record each tool, decision and handover, including the checks that happen after the task looks finished.', 'A workflow map and a baseline for time and errors.'],
+      ['Choose', 'Decide what can run on its own', 'We agree which steps can follow a rule, where AI might help and which decisions a person needs to review.', 'A pilot plan with review points and a definition of success.'],
+      ['Pilot', 'Test everyday and unusual cases', 'Your team tries a small version on representative tasks. We compare the results with the original process, including time spent correcting mistakes.', 'A working pilot and a comparison of time, errors and exceptions.'],
+      ['Roll out', 'Give your team control', 'If the pilot earns its place, we connect the live tools and walk your team through reviewing, pausing and recovering a run.', 'A connected workflow with an owner and operating instructions.'],
+    ],
+    examples: [
+      { project: 'anime', title: 'Match the right thread automatically', text: 'TalkAnime reads the title and episode number, then finds the matching discussion. Viewers skip the manual search and go straight to the conversation.' },
+      { project: 'cultif', title: 'Turn speech into an editable draft', text: 'Cultif turns spoken cooking preferences into a profile summary. The user can check each detail and correct mistakes before saving.' },
+    ],
+    close: 'Which task keeps coming back?',
+    next: 'Describe one repetitive job and the tools involved. We’ll suggest a small pilot and how to measure whether it helps.',
+  },
+]
+
+export type Service = (typeof services)[number]

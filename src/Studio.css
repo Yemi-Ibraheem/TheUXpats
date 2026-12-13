@@ -1,0 +1,182 @@
+@font-face {
+  font-family: Syne;
+  src: url('/fonts/syne-latin.woff2') format('woff2');
+  font-weight: 400 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Syne fallback';
+  src: local('Arial');
+  size-adjust: 105%;
+}
+.ux {
+  --display: Syne, 'Syne fallback', Arial, sans-serif;
+  --accent: #66f69b;
+  --line: #ffffff24;
+  --muted: #afb3b1;
+  --pad: 6%;
+  color: #f8faf9;
+  background: #050706;
+  font: 400 1rem/1.5 Inter, Arial, sans-serif;
+  overflow: clip;
+  letter-spacing: -.015em;
+  color-scheme: dark;
+}
+.ux button,.ux a { color:inherit; text-decoration:none; cursor:pointer; transition: color .2s, background .2s, transform .25s }
+.ux button { background:transparent; border:none; font:inherit; letter-spacing:inherit }
+.ux a:focus-visible,.ux button:focus-visible,.ux summary:focus-visible { outline:2px solid var(--accent); outline-offset:5px }
+.ux button:disabled { opacity:.54;cursor:default }
+.ux :is(h1,h2,h3) { font: 565 clamp(2rem,4vw,3.75rem)/1.08 var(--display); letter-spacing:-.023em; text-wrap:balance; overflow-wrap:anywhere }
+.ux h2 { font-size:clamp(46px,6.2vw,98px); line-height:1.08; margin:20px 0 30px }
+.ux h3 { font-size:clamp(1.5rem,2vw,2.125rem);letter-spacing:-.016em;line-height:1.2 }
+.ux p { color:var(--muted);line-height:1.6;max-width:56ch }
+.ux-wrap { width:calc(100% - 2 * var(--pad)); max-width:1500px; margin:0 auto }
+.ux-head,.ux-brand,.ux-head nav,.ux .ux-btn,.ux-actions,.ux .ux-play,.ux-credits,.ux-credits>div,.ux-label,.ux-caption,.ux footer,.ux .ux-link,.ux-controls,.ux-bullet,.ux-examples,.ux summary { display:flex;align-items:center }
+.ux-head { position:relative;justify-content:space-between;min-height:96px;z-index:5 }
+.ux-brand { gap:9px; font-family:var(--display); font-size:27px; letter-spacing:-.038em;font-weight:690;line-height:1 }
+.ux-head nav { gap:clamp(22px,3vw,52px);font-size:.875rem;letter-spacing:0;color:#d6d8d7;font-weight:500 }
+.ux nav a:hover,.ux .ux-play:hover,.ux footer a:hover,.ux .ux-link,.ux h2 span { color:var(--accent) }
+.ux .ux-menu { display:none }
+.ux .ux-btn { background:var(--accent);color:#07170b;padding:0 24px;min-height:54px;gap:18px;border-radius:100px;font-size:15px;font-weight:600;justify-content:center;width:fit-content }
+.ux .ux-btn.light { background:#f8faf9 }
+.ux .ux-top-btn { min-height:46px;font-size:14px;padding:0 21px;gap:14px }
+.ux .ux-btn:hover { background:#aeffc8;transform:translateY(-2px) }
+.ux .ux-btn svg,.ux .ux-link svg,.ux-service svg,.ux-project svg { transition:transform .25s }
+.ux :is(.ux-btn,.ux-link,.ux-service,.ux-project):hover svg { transform:translate(3px,-3px) }
+.ux .ux-btn.light:hover svg { transform:translateY(3px) }
+.ux-label { gap:12px;font:500 12px/1.4 'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.105em;color:#b7c1ba }
+.ux-label i { width:8px;height:8px;background:var(--accent);box-shadow:0 0 14px #33ff8377;border-radius:50% }
+.ux .ux-play { font-size:15px;font-weight:500;gap:12px }
+.ux-play span { border:1px solid #ffffff59;border-radius:50%;width:41px;height:41px;display:grid;place-items:center;padding-left:3px }
+@keyframes ux-enter { from {opacity:0;transform:translateY(18px)} }
+.ux-credits { border-block:1px solid var(--line);min-height:128px;justify-content:space-between;gap:5vw }
+.ux-credits .ux-label { color:#959f99;letter-spacing:.09em;font-size:11px }
+.ux-credits>div { justify-content:space-around;flex:1;color:#c1c5c2;line-height:1;font-size:clamp(21px,2.25vw,37px) }
+.ux-credits b { display:inline-flex;align-items:center }
+.ux-credits .asda { font-family:Arial,sans-serif;font-weight:1000;letter-spacing:-.07em;transform:scaleX(1.19) }
+.ux-credits .vodafone { font-size:.9em;letter-spacing:-.055em;gap:6px }
+.vodafone i { width:1em;height:1em;background:currentColor;border-radius:50%;position:relative }
+.vodafone i:after { content:'';background:#050706;position:absolute;inset:25% 21% 15% 23%;border-radius:75% 35% 65% 65%;transform:rotate(-30deg) }
+.ux-credits .sky { font-size:1.38em;letter-spacing:-.09em;transform:translateY(-9%);font-weight:600 }
+.ux-credits .hdr { font-size:.82em;letter-spacing:-.05em;line-height:1.1;border-left:4px solid;padding-left:8px }
+.ux-section { padding:clamp(80px,8vw,140px) 0;border-bottom:1px solid var(--line) }
+.ux-section>.ux-label,.ux-panel .ux-label,.ux-lab .ux-label { color:var(--accent) }
+.ux-section>p { font-size:clamp(17px,1.5vw,23px);margin-bottom:40px }
+.ux-gallery { display:grid;grid-template-columns:1fr 1fr;gap:56px 24px;margin-top:55px }
+.ux .ux-project { text-align:left;min-width:0 }
+.ux-project:first-child { grid-column:1/-1 }
+.ux-caption { justify-content:space-between;margin-top:19px }
+.ux-caption p { margin-top:5px;font-size:14px }
+.ux-art { display:grid;place-items:center;aspect-ratio:1.6;isolation:isolate;overflow:hidden;position:relative;container-type:inline-size;border-radius:14px;color:white }
+.ux-project:first-child .ux-art { aspect-ratio:2.7 }
+.ux-art::before { content:'';position:absolute;inset:0;z-index:-1;transition:transform .8s ease }
+.ux-project:hover .ux-art:before { transform:scale(1.06) }
+.ux-art.cultif:before { background:linear-gradient(#25120522,#25120555),url(/cultif-soup.webp) center 53%/cover }
+.cultif span { font:italic bold 19cqw/1 Georgia,serif;letter-spacing:-.09em }
+.ux-project:first-child .cultif span { font-size:13cqw }
+.ux-art.extra:before { background:#d2e2d1 }
+.extra>div { display:grid;gap:2cqw;padding:5cqw;background:#fffdf5;color:#173b31;box-shadow:1cqw 1cqw coral;transform:rotate(-7deg);width:63% }
+.ux-art small { font:600 1.8cqw monospace;letter-spacing:.08em }
+.extra b { font:9cqw/1 Georgia;letter-spacing:-.075em }
+.extra span { color:#aa431a;font-size:4cqw;border-top:1px solid #bbc6bc;padding-top:2cqw }
+.ux-art.anime:before { background:repeating-radial-gradient(ellipse at 0 110%,transparent 0 8px,#18004855 9px 13px),linear-gradient(140deg,#ff9f82,#9624ec 58%,#20005d) }
+.anime span { font:bold italic 14cqw/1.3 Arial;letter-spacing:-.085em;display:block;text-shadow:.6cqw .7cqw #231732 }
+.anime small { display:block;text-align:center }
+.ux .ux-service { width:100%;text-align:left;display:grid;align-items:center;grid-template-columns:34% 1fr 40px;gap:4%;padding:38px 0;border-top:1px solid var(--line) }
+.ux-service h3 { font-size:clamp(32px,4vw,65px) }
+.ux-service:hover { color:var(--accent) }
+.ux-service svg { height:32px;width:32px }
+.ux-lab,.ux-split { display:grid;grid-template-columns:1fr 1fr;gap:8%;margin-top:55px }
+.ux-lab { background:#101712;border-radius:16px;padding:5%;gap:6%;align-items:center }
+.ux-lab h3,.ux-split p,.ux-lab p { margin:16px 0 }
+.ux-lab .ux-btn { margin-top:14px }
+.ux-result { border-left:1px solid var(--line);padding-left:10% }
+.ux-result p+.ux-label { margin-top:36px }
+.ux .ux-link { font-size:16px;gap:14px;margin:22px 0 0;font-weight:600;width:fit-content }
+.ux .ux-link:hover,.ux summary:hover { color:#b2ffce }
+.ux-bullet { gap:10px }
+.ux-bullet svg { color:var(--accent);flex:none }
+.ux-split details { border-bottom:1px solid var(--line) }
+.ux summary { cursor:pointer;padding:22px 0;list-style:none;justify-content:space-between;gap:18px }
+.ux summary::-webkit-details-marker { display:none }
+.ux summary svg { flex:none }
+.ux details:not([open]) svg:last-child,.ux details[open] svg:first-child { display:none }
+.ux footer { border:none;padding:44px 0;gap:32px;justify-content:space-between }
+.ux footer p { font-size:14px }
+.ux-end h2 { font-size:clamp(64px,10vw,152px);margin-top:0 }
+.ux-dialog { position:fixed;margin:auto;border:1px solid var(--line);border-radius:22px;width:min(610px,94vw);max-height:90svh;background:#101411;color:white;overscroll-behavior:contain }
+.ux-dialog::backdrop { background:#000b;backdrop-filter:blur(9px) }
+.ux-panel { padding:clamp(24px,4vw,46px);animation:ux-enter .35s ease-out }
+.ux .ux-close,.ux-controls button:not(.ux-link) { border-radius:50%;width:42px;height:42px;display:grid;place-items:center;background:#202822;color:white;border:1px solid #ffffff2b }
+.ux .ux-close { position:absolute;right:13px;top:13px;z-index:2 }
+.ux .ux-close:hover,.ux-controls button:hover { background:#394e40 }
+.ux-panel h2 { font-size:clamp(37px,5vw,55px) }
+.ux-panel .ux-btn { margin-top:28px }
+.ux-panel .ux-art { margin-bottom:24px }
+.ux-reel h3 { margin:18px 0;min-height:2.5em }
+.ux-reel .playing .ux-art::before { animation:ux-zoom 4.5s ease-out both }
+.ux-reel .playing .ux-art>div,.ux-reel .playing .ux-art>span { animation:ux-enter .65s ease-out both }
+@keyframes ux-zoom { from { transform:scale(1.16) } }
+.ux-controls,.ux-examples { gap:10px }
+.ux-controls .ux-link { margin:0 0 0 auto }
+.ux-examples { margin:24px 0 9px;flex-wrap:wrap }
+.ux-examples button { border:1px solid var(--line);border-radius:20px;padding:6px 14px;font-size:14px }
+.ux-examples button[aria-pressed=true] { color:var(--accent);border-color:var(--accent) }
+.ux label,.ux-form p { font-size:14px;display:block;margin-top:16px }
+.ux :is(input:not([hidden]),textarea,select) { display:block;background:#080c09;color:white;width:100%;font:400 16px/1.45 Inter,Arial,sans-serif;border:1px solid #ffffff35;border-radius:9px;padding:12px 14px;margin-top:6px;resize:vertical;outline-color:var(--accent) }
+.ux-quote { display:grid;grid-template-columns:1fr 1fr;gap:14px }
+.ux-quote output { grid-column:1/-1;color:var(--accent);font-size:32px }
+.ux-thanks { padding-block:32px }
+.ux-thanks svg { color:var(--accent) }
+@media(max-width:1050px){
+  .ux { --pad:5% }
+  .ux-head nav { gap:20px }
+  .ux-brand { font-size:24px }
+}
+@media(max-width:850px){
+  .ux-head { min-height:80px }
+  .ux-head nav { display:none }
+  .ux-head nav.open { position:absolute;top:100%;left:0;width:100%;display:grid;background:#101712;gap:0;border-radius:14px;box-shadow:0 22px 64px #000a;padding:8px 20px }
+  .ux-head nav a { padding:15px 0;font-size:18px }
+  .ux .ux-menu { display:grid;margin-left:14px;padding:6px }
+  .ux .ux-top-btn { margin-left:auto }
+  .ux .ux-btn { padding:0 18px;gap:10px;min-height:48px;font-size:14px }
+  .ux .ux-play { font-size:14px;gap:8px }
+  .ux-credits { gap:20px }
+  .ux-credits .ux-label { font-size:10px }
+}
+@media(max-width:700px){
+  .ux { --pad:5.6% }
+  .ux-brand { gap:4px;font-size:20px;letter-spacing:-1px }
+  .ux-brand img { width:31px;height:auto }
+  .ux-head { min-height:72px }
+  .ux .ux-top-btn { font-size:12px;padding:0 13px;min-height:37px;gap:5px }
+  .ux .ux-menu { margin-left:7px;padding:4px 0 4px 5px }
+  .ux-label { font-size:10px }
+  .ux-credits { flex-direction:column;align-items:flex-start;padding:28px 0;min-height:unset;gap:17px }
+  .ux-credits>div { width:100%;font-size:4.5vw;justify-content:space-between;padding:0 5px }
+  .ux-credits .hdr { padding-left:5px;border-width:2px }
+  .ux-gallery,.ux-split,.ux-lab { grid-template-columns:1fr;gap:38px;margin-top:32px }
+  .ux-split,.ux-lab { gap:28px }
+  .ux-result { border:0;border-top:1px solid var(--line);padding:24px 0 0 }
+  .ux-lab { padding:24px 18px }
+  .ux-project:first-child .ux-art { aspect-ratio:1.6 }
+  .ux-project:first-child .cultif span { font-size:19cqw }
+  .ux .ux-service { grid-template-columns:1fr auto;gap:14px;padding:24px 0 }
+  .ux-service p { grid-row:2;grid-column:1/-1 }
+  .ux footer { flex-wrap:wrap;gap:20px }
+  .ux footer p { order:3;width:100% }
+  .ux-controls { gap:6px }
+  .ux-controls .ux-link { gap:4px;font-size:14px }
+}
+@media(max-width:380px){
+ .ux .ux-play,.ux .ux-btn { font-size:12px;gap:6px }
+ .ux .ux-btn { padding-inline:12px }
+ .ux-quote { grid-template-columns:1fr }
+}
+@media(prefers-reduced-motion:no-preference){
+  html:has(.ux) { scroll-behavior:smooth }
+}
+@media(prefers-reduced-motion:reduce){
+  .ux *,.ux *::before { animation:none!important;transition:none!important }
+}

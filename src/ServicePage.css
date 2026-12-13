@@ -1,0 +1,170 @@
+.ux-head .stage-nav a { display: flex; align-items: center; gap: 7px; padding: 12px 0 }
+.stage-nav a span { font: 11px 'JetBrains Mono', monospace; opacity: .75 }
+.stage-nav a[aria-current=page], .stage h1 span, .stage .ux-label { color: var(--accent) }
+.stage :is(section, nav) { border-bottom: 1px solid var(--line) }
+.stage-hero {
+  display: grid;
+  grid-template-columns: 1fr 45%;
+  gap: 5%;
+  align-items: center;
+  padding: clamp(42px, 4.8vw, 80px) 0 clamp(56px, 5.2vw, 86px);
+}
+.stage-intro, .stage-hero figure { animation: ux-enter .55s ease-out both }
+.stage-intro h1 {
+  font-size: clamp(3.5rem, .5rem + 7.65vw, 8.25rem);
+  line-height: 1.1;
+  margin: 20px 0 22px -.045em;
+  outline: none;
+}
+.stage-intro p, .stage-close p {
+  font-size: clamp(18px, 1.55vw, 25px);
+  max-width: 39ch;
+  color: #c1cac4;
+  letter-spacing: -.01em;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.stage-intro .ux-actions { margin-top: 36px; gap: 30px; flex-wrap: wrap }
+.stage-intro .ux-actions a { display: flex; align-items: center; gap: 8px; font-size: 15px }
+.stage-intro .ux-actions a:hover { color: var(--accent) }
+.stage-hero figure { position: relative; min-width: 0 }
+.stage-hero figure::before {
+  content: '';
+  position: absolute;
+  inset: -25%;
+  z-index: -1;
+  background: radial-gradient(ellipse, #10533367, transparent 66%);
+}
+.stage .process-model { position: relative; aspect-ratio: 4 / 3; width: 100% }
+.stage .process-model canvas { position: absolute; inset: 0; width: 100%; height: 100% }
+.stage .booking-art { position: absolute; inset: 0 }
+.stage-hero figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 10px;
+  text-align: center;
+}
+.stage-hero figcaption strong { font-weight: 500; color: #f8faf9 }
+.stage-hero .process-motion { position: static; width: 34px; height: 34px; translate: none; flex: none }
+.stage-block { padding: clamp(62px, 6vw, 108px) 0; scroll-margin-top: 12px }
+.stage-block h2 { font-size: clamp(2.625rem, 4.6vw, 4.875rem); margin: 0 0 42px }
+.stage-track { display: grid; grid-template-columns: repeat(4, 1fr); list-style: none }
+.stage-track li { position: relative }
+.stage-track li:not(:last-child)::after {
+  position: absolute;
+  content: '';
+  top: 21px;
+  left: 54px;
+  right: 12px;
+  height: 1px;
+  background: #38443b;
+  pointer-events: none;
+}
+.stage-track li.done::after { background: var(--accent) }
+.stage-track button {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+  color: var(--muted);
+  font-size: clamp(20px, 1.7vw, 30px);
+  letter-spacing: -.035em;
+}
+.stage-track button span {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid #46524b;
+  font: 13px 'JetBrains Mono', monospace;
+  transition: background .25s, border-color .25s;
+}
+.stage-track button:is([aria-pressed=true], :hover), .stage-track .done span { color: var(--accent) }
+.stage-track button:hover span, .stage-track li.done span { border-color: var(--accent) }
+.stage-track button[aria-pressed=true] span { background: var(--accent); border-color: var(--accent); color: #081c10 }
+.stage-step {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 7%;
+  margin-top: 38px;
+  padding: clamp(27px,3.4vw,56px);
+  background: #101812;
+  border-radius: 16px;
+  animation: ux-enter .35s ease-out;
+}
+.stage-step > div+div { padding-left: 13%; border-left: 1px solid var(--line); align-content: center }
+.stage-step p, .stage-projects p, .stage-offers p { font-size: clamp(16px,1.25vw,21px); margin-top: 14px; text-wrap: pretty }
+.stage-step > div+div p { color: #f4faf6; line-height: 1.45; font-size: clamp(19px,1.55vw,26px); letter-spacing: -.03em }
+.stage-offers { display: grid; grid-template-columns: 39% 1fr; gap: 6% }
+.stage-offers h2, .stage-close h2 { margin-bottom: 22px }
+.stage-offers p { max-width: 32ch }
+.stage-offers button {
+  display: flex;
+  width: 100%;
+  text-align: left;
+  gap: 22px;
+  padding: 28px 0;
+  justify-content: space-between;
+}
+.stage-offers button:first-child { padding-top: 4px }
+.stage-offers button:last-child { padding-bottom: 0 }
+.stage-offers button+button { border-top: 1px solid var(--line) }
+.stage-offers button strong { font-size: clamp(21px,1.9vw,32px); letter-spacing: -.037em; font-weight: 500; line-height: 1.3 }
+.stage-offers button span span { display: block; color: var(--muted); line-height: 1.6; margin-top: 9px; max-width: 61ch }
+.stage-offers button svg { flex: none; margin-top: 4px; transition: transform .25s }
+.stage-offers button:hover, .stage-other a:hover { color: var(--accent) }
+.stage-offers button:hover svg { transform: translate(3px,-3px) }
+.stage-projects { display: grid; grid-template-columns: 1fr 1fr; gap: 4% }
+.stage-projects button { min-width: 0; display: flex; flex-direction: column; text-align: left }
+.stage-projects .ux-art { width: 100%; aspect-ratio: 2.2 }
+.stage-projects .ux-label { margin: 26px 0 14px }
+.stage-projects button:hover .ux-art::before { transform: scale(1.06) }
+.stage-projects button:hover h3 { color: var(--accent) }
+.stage-projects button .ux-link { margin-top: auto; padding-top: 18px }
+.stage-projects .extra>div { padding: 3cqw; gap: 1cqw; width: 61% }
+.stage-projects .extra b { font-size: 8cqw }
+.stage-close { text-align: center }
+.stage-close p { max-width: 50ch; margin: 0 auto 32px }
+.stage-close button { margin-inline: auto }
+.stage-other { display:flex; justify-content:space-between; padding: 26px 0 }
+.stage-other a { display:flex; align-items:center; gap:12px; font-size:clamp(20px,2vw,32px); letter-spacing:-.045em }
+@media (max-width: 950px) {
+  .stage-intro h1 { font-size: clamp(3.5rem, .45rem + 7.55vw, 5.25rem) }
+  .stage-intro .ux-actions { gap: 16px }
+  .stage-intro .ux-actions a { font-size: 14px }
+  .stage-hero figcaption { font-size: 12px; gap: 8px }
+  .stage-offers { grid-template-columns: 34% 1fr }
+}
+@media (max-width: 740px) {
+  .stage-hero, .stage-step, .stage-offers, .stage-projects { grid-template-columns: 1fr; gap: 34px }
+  .stage-hero { padding: 34px 0 46px }
+  .stage-intro h1 { font-size: clamp(2.75rem, .25rem + 14.5vw, 5.94rem); margin: 15px 0 }
+  .stage-intro p { font-size: 17px; max-width: 50ch }
+  .stage-intro .ux-actions { margin-top: 24px }
+  .stage-hero figure { width: min(100%, 430px); margin: 0 auto }
+  .stage-hero figcaption { margin-top: 6px }
+  .stage-block { padding: 48px 0 }
+  .stage-block h2 { font-size: clamp(36px, 8.5vw, 48px); margin-bottom: 26px }
+  .stage-track button { font-size: clamp(13px, 3.5vw, 17px); gap: 10px }
+  .stage-track button span { width: 34px; height: 34px; font-size: 11px }
+  .stage-track li:not(:last-child)::after { top: 17px; left: 41px; right: 7px }
+  .stage-step { gap: 20px; margin-top: 22px; padding: 24px }
+  .stage-step > div+div { border: 0; border-top: 1px solid var(--line); padding: 18px 0 0 }
+  .stage-step p { margin-top: 10px }
+  .stage-offers h2 { margin-bottom: 12px }
+  .stage-offers p { max-width: 44ch }
+  .stage-offers button { padding: 22px 0 }
+  .stage-projects .ux-label { margin: 18px 0 10px }
+  .stage-projects .ux-link { font-size: 15px }
+}
+@media (max-width: 380px) {
+  .stage-intro .ux-actions { gap: 12px }
+  .stage-intro .ux-actions a { font-size: 12px; gap: 4px }
+  .stage-hero figcaption { text-align: left }
+  .stage-step { padding: 18px }
+}

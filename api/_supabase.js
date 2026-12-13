@@ -24,6 +24,11 @@ async function request(path, options = {}) {
   return body ? JSON.parse(body) : null;
 }
 
+export async function recentEnquiries() {
+  const rows = await request('?key=like.enquiry-*&select=value&order=updated_at.desc&limit=100');
+  return rows.map(row => row.value);
+}
+
 export async function getValue(key) {
   const rows = await request(`?key=eq.${encodeURIComponent(key)}&select=value&limit=1`);
   return rows?.[0]?.value ?? null;

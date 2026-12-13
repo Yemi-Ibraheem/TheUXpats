@@ -8,6 +8,7 @@ import cors from 'cors';
 import { getDefaultMastermindData } from './api/_mastermindSeed.js';
 import { runNotionSync } from './api/notion-sync.js';
 import { createDailyTodoHandler } from './api/mastermind-todo.js';
+import { makeInbox } from './api/enquiries.js';
 
 const app = express();
 const PORT = 3001;
@@ -185,6 +186,18 @@ let localContentCache = {
 };
 
 // --- API Routes ---
+// Keep development submissions isolated from the live studio inbox.
+const previewEntries = [];
+app.all('/api/enquiries', makeInbox({
+  preview: true,
+  authorised: verifyAdminRequest,
+  save: brief => {
+    previewEntries.unshift(brief);
+    if (previewEntries.length > 100) previewEntries.pop();
+  },
+  list: () => previewEntries,
+}));
+
 app.post('/api/auth', (req, res) => {
   const { password } = req.body;
   const adminPassword = process.env.ADMIN_PASSWORD;

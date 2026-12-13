@@ -1,8 +1,9 @@
-import { Component, type ReactNode } from 'react';
+import { Component, lazy, Suspense, type ReactNode } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import Home from './Home';
-import Admin from './Admin';
-import Mastermind from './mastermind/Mastermind';
+import { services } from './services';
+const Admin = lazy(() => import('./Admin'));
+const Mastermind = lazy(() => import('./mastermind/Mastermind'));
 
 class RouteErrorBoundary extends Component<
   { children: ReactNode },
@@ -56,8 +57,9 @@ function App() {
     <RouteErrorBoundary>
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route path="/admin" element={<Admin />} />
-        <Route path="/mastermind" element={<Mastermind />} />
+        {services.map(({path},i) => <Route key={path} path={path} element={<Home stage={i}/>} />)}
+        <Route path="/admin" element={<Suspense fallback="Loading…"><Admin /></Suspense>} />
+        <Route path="/mastermind" element={<Suspense fallback="Loading…"><Mastermind /></Suspense>} />
         <Route path="/mastermind/*" element={<Navigate to="/mastermind" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

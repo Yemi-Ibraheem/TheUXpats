@@ -1,43 +1,43 @@
 {
   "hero": {
-    "badge": "Pioneering the Future of UX",
-    "titleLine1": "Breaking Barriers with",
-    "titleLine2": "AI & Design",
-    "subtitle": "UXpats is on a mission to elevate digital products globally. We harness the power of AI to bridge business gaps and educate the next generation of innovators.",
-    "primaryButton": "Join the Mission",
-    "secondaryButton": "Explore Visions"
+    "badge": "Digital product & AI studio",
+    "titleLine1": "Design. Build.",
+    "titleLine2": "Automate.",
+    "subtitle": "We create interactive websites, 3D experiences and apps, then automate everyday tasks with AI.",
+    "primaryButton": "Start a project",
+    "secondaryButton": "View our work"
   },
   "pillars": {
-    "title": "Our",
-    "titleHighlight": "Core Pillars",
-    "subtitle": "We believe in a holistic approach to crafting digital experiences that empower businesses and individuals alike.",
+    "title": "What we",
+    "titleHighlight": "do.",
+    "subtitle": "Bring us a customer journey, a product idea or a process that costs your team time.",
     "items": [
       {
-        "title": "Digital Products",
-        "description": "Elevating user experience across all platforms with intuitive, human-centric design."
+        "title": "Design",
+        "description": "Find out where customers get stuck. We research, redesign and test the journey, from the first click to a completed order."
       },
       {
-        "title": "AI Integration",
-        "description": "Working alongside artificial intelligence to optimize workflows and break complex business barriers."
+        "title": "Build",
+        "description": "Turn a brief into a working website, product prototype or web app. Test the most important feature with real users first."
       },
       {
-        "title": "Next-Gen Education",
-        "description": "Teaching and mentoring the new generation to shape the future of technology responsibly."
+        "title": "Automate",
+        "description": "Connect the tools you already use. We build AI assistants that sort enquiries, prepare replies and hand decisions back to your team."
       }
     ]
   },
   "aiSection": {
-    "title": "Breaking Business Barriers",
-    "description": "By seamlessly blending AI capabilities with expert UX strategies, UXpats redefines what's possible. We simplify complex business operations and unlock unprecedented growth opportunities.",
+    "title": "Where does the time go?",
+    "description": "Start with one repetitive task. We’ll map the steps, measure the time involved and identify what’s worth automating.",
     "bullets": [
-      "Automated workflows & intelligent insights",
-      "User-centered AI product design",
-      "Strategic consulting for digital transformation"
+      "A breakdown of time spent on each step",
+      "A shortlist of changes ranked by effort and value",
+      "A scoped pilot with a baseline to measure against"
     ],
-    "button": "Explore AI Solutions"
+    "button": "Discuss an efficiency audit"
   },
   "footer": {
-    "description": "Innovating user experience. Empowering businesses through AI. Educating the next generation.",
+    "description": "Tell us what you want to change and what a good result would look like.",
     "copyright": "© 2026 UXpats. All rights reserved."
   }
 }
