@@ -60,6 +60,12 @@ export function getDefaultMastermindData() {
     activityLog: {
       [today]: 140,
     },
+    goals: [],
+    notesWorkspace: {
+      dailyScratchpads: {},
+      notes: [],
+      todos: [],
+    },
     journal: [
       {
         id: 'j-initial',

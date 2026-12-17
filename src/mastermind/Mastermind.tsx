@@ -16,16 +16,21 @@ import {
   Flame,
   Globe,
   Hammer,
+  LayoutDashboard,
   Lock,
   LogOut,
   Megaphone,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   RefreshCw,
   Shield,
   SlidersHorizontal,
   Sparkles,
   Square,
+  StickyNote,
   Swords,
+  Target,
   Timer,
   TrendingUp,
 } from 'lucide-react';
@@ -43,7 +48,10 @@ import {
   isWaitingOrBlocked,
   type JournalEntry,
   type MastermindData,
+  type MastermindGoal,
   type MastermindProject,
+  type MastermindSection,
+  type NotesWorkspaceData,
   type ProjectCategory,
   type ProjectStatus,
 } from './types';
@@ -52,6 +60,8 @@ import { ProjectDrawer } from './ProjectDrawer';
 import { JournalDrawer } from './JournalDrawer';
 import { DailyTodo } from './DailyTodo';
 import { CalendarWorkspace } from './CalendarWorkspace';
+import { GoalsWorkspace } from './GoalsWorkspace';
+import { NotesWorkspace } from './NotesWorkspace';
 
 const SESSION_KEY = 'uxpats_admin_pw';
 
@@ -124,11 +134,39 @@ function normalizeMastermindData(raw: Partial<MastermindData> | null | undefined
       }))
     : [];
 
+  const safeGoals: MastermindGoal[] = Array.isArray(raw?.goals)
+    ? raw.goals.map((g) => ({
+        ...g,
+        horizon: g.horizon === '5y' || g.horizon === '10y' ? g.horizon : '1y',
+        pillar:
+          g.pillar === 'physical' || g.pillar === 'relationship' || g.pillar === 'religious'
+            ? g.pillar
+            : 'financial',
+        status:
+          g.status === 'in_progress' || g.status === 'achieved' ? g.status : 'not_started',
+        progress: typeof g.progress === 'number' ? g.progress : 0,
+        description: g.description || '',
+        milestones: Array.isArray(g.milestones) ? g.milestones : [],
+      }))
+    : [];
+
+  const safeNotesWorkspace: NotesWorkspaceData = {
+    dailyScratchpads:
+      raw?.notesWorkspace?.dailyScratchpads &&
+      typeof raw.notesWorkspace.dailyScratchpads === 'object'
+        ? raw.notesWorkspace.dailyScratchpads
+        : {},
+    notes: Array.isArray(raw?.notesWorkspace?.notes) ? raw.notesWorkspace.notes : [],
+    todos: Array.isArray(raw?.notesWorkspace?.todos) ? raw.notesWorkspace.todos : [],
+  };
+
   return {
     schemaVersion: raw?.schemaVersion || 2,
     activeSlotCap: raw?.activeSlotCap || 3,
     projects: safeProjects,
     journal: Array.isArray(raw?.journal) ? raw.journal : [],
+    goals: safeGoals,
+    notesWorkspace: safeNotesWorkspace,
     activityLog: raw?.activityLog && typeof raw.activityLog === 'object' ? raw.activityLog : {},
     notionSync: {
       lastSyncedAt: raw?.notionSync?.lastSyncedAt || null,
@@ -168,6 +206,8 @@ export default function Mastermind() {
   const [savingState, setSavingState] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [toast, setToast] = useState<string | null>(null);
 
+  const [activeSection, setActiveSection] = useState<MastermindSection>('general');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [realmTab, setRealmTab] = useState<RealmTab>('morning');
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [calendarStarted, setCalendarStarted] = useState(false);
@@ -629,6 +669,34 @@ export default function Mastermind() {
     });
     showToast("Captain's Journal saved (+25 XP).");
   };
+
+  const handleChangeGoals = useCallback(
+    (nextGoals: MastermindGoal[], xpDelta = 0, toastMessage?: string) => {
+      if (!data) return;
+      persistData({
+        ...data,
+        goals: nextGoals,
+        activityLog:
+          xpDelta > 0 ? awardActivityXp(data.activityLog || {}, xpDelta) : data.activityLog || {},
+      });
+      if (toastMessage) showToast(toastMessage);
+    },
+    [data, persistData, showToast]
+  );
+
+  const handleChangeNotesWorkspace = useCallback(
+    (nextWorkspace: NotesWorkspaceData, xpDelta = 0, toastMessage?: string) => {
+      if (!data) return;
+      persistData({
+        ...data,
+        notesWorkspace: nextWorkspace,
+        activityLog:
+          xpDelta > 0 ? awardActivityXp(data.activityLog || {}, xpDelta) : data.activityLog || {},
+      });
+      if (toastMessage) showToast(toastMessage);
+    },
+    [data, persistData, showToast]
+  );
 
   const handleCadenceChange = (cadence: 'daily' | 'weekly' | 'manual') => {
     if (!data) return;
@@ -1115,13 +1183,115 @@ export default function Mastermind() {
       return p.category === categoryFilter;
     }) || [];
 
-  const todayJournal = data?.journal.find((j) => j.date === getTodayKey());
+  const todayKey = getTodayKey();
+  const todayJournal = data?.journal.find((j) => j.date === todayKey);
+  const goalsCount = data?.goals?.length || 0;
+  const todayOpenTodosCount = (data?.notesWorkspace?.todos || []).filter(
+    (t) => t.date === todayKey && !t.done
+  ).length;
+
+  const navItems: {
+    id: MastermindSection;
+    label: string;
+    subtitle: string;
+    icon: typeof LayoutDashboard;
+    badge?: number;
+  }[] = [
+    {
+      id: 'general',
+      label: 'General',
+      subtitle: 'Quests & Command',
+      icon: LayoutDashboard,
+      badge: stats.activeCount,
+    },
+    {
+      id: 'goals',
+      label: 'Goals',
+      subtitle: '1y · 5y · 10y Boards',
+      icon: Target,
+      badge: goalsCount,
+    },
+    {
+      id: 'notes',
+      label: 'Notes',
+      subtitle: 'Daily Notes & To-Do',
+      icon: StickyNote,
+      badge: todayOpenTodosCount,
+    },
+  ];
 
   return (
     <div className="mm-root">
-      <div className="mm-shell">
-        {/* Top Command Header */}
-        <header className="mm-topbar">
+      <div className={`mm-shell mm-workspace-shell ${sidebarCollapsed ? 'is-collapsed' : ''}`}>
+        {/* Left Navigation Tab Rail */}
+        <aside className="mm-sidebar" aria-label="Mastermind sections">
+          <div className="mm-sidebar-head">
+            {!sidebarCollapsed && (
+              <span className="mm-eyebrow" style={{ letterSpacing: '0.14em' }}>
+                <Compass size={12} /> Command Deck
+              </span>
+            )}
+            <button
+              type="button"
+              className="mm-icon-btn mm-sidebar-toggle"
+              onClick={() => setSidebarCollapsed((c) => !c)}
+              title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            >
+              {sidebarCollapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
+            </button>
+          </div>
+
+          <nav className="mm-sidebar-nav" role="tablist" aria-orientation="vertical">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeSection === item.id && !calendarOpen;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  title={sidebarCollapsed ? `${item.label} — ${item.subtitle}` : undefined}
+                  className={`mm-nav-item ${isActive ? 'is-active' : ''}`}
+                  onClick={() => {
+                    setActiveSection(item.id);
+                    if (calendarOpen) setCalendarOpen(false);
+                  }}
+                >
+                  <span className="mm-nav-icon">
+                    <Icon size={17} />
+                  </span>
+                  {!sidebarCollapsed && (
+                    <span className="mm-nav-copy">
+                      <span className="mm-nav-label">{item.label}</span>
+                      <span className="mm-nav-sub">{item.subtitle}</span>
+                    </span>
+                  )}
+                  {!sidebarCollapsed && typeof item.badge === 'number' && item.badge > 0 && (
+                    <span className="mm-nav-badge mm-mono">{item.badge}</span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+
+          {!sidebarCollapsed && (
+            <div className="mm-sidebar-foot">
+              <div className="mm-sidebar-foot-label">
+                <Sparkles size={11} color="var(--mm-gold)" /> Expandable Deck
+              </div>
+              <p className="mm-sidebar-foot-copy">
+                More Mastermind realms can be slotted right into this rail.
+              </p>
+            </div>
+          )}
+        </aside>
+
+        {/* Right Main Content Column */}
+        <div className="mm-main-column">
+          {/* Top Command Header */}
+          <header className="mm-topbar">
           <div className="mm-brand-block">
             <div className="mm-brand-icon">
               <Crown size={22} />
@@ -1381,6 +1551,15 @@ export default function Mastermind() {
               Summoning your quests...
             </div>
           </div>
+        ) : activeSection === 'goals' ? (
+          <GoalsWorkspace goals={data.goals || []} onChangeGoals={handleChangeGoals} />
+        ) : activeSection === 'notes' ? (
+          <NotesWorkspace
+            workspace={
+              data.notesWorkspace || { dailyScratchpads: {}, notes: [], todos: [] }
+            }
+            onChangeWorkspace={handleChangeNotesWorkspace}
+          />
         ) : (
           <>
             {/* Compact Morning Strip: Focus Timer + 12-Week Momentum Heatmap */}
@@ -1633,6 +1812,7 @@ export default function Mastermind() {
             )}
           </>
         )}
+        </div>
         </div>
       </div>
 

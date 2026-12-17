@@ -98,11 +98,178 @@ export const NOTION_KPI_PAGES = {
   marketingUrl: 'https://app.notion.com/p/433b8fb3d630812daa24d16f37af85fa',
 };
 
+export type MastermindSection = 'general' | 'goals' | 'notes';
+
+export type GoalHorizon = '1y' | '5y' | '10y';
+export type GoalPillar = 'financial' | 'physical' | 'relationship' | 'religious';
+export type GoalStatus = 'not_started' | 'in_progress' | 'achieved';
+
+export interface GoalMilestone {
+  id: string;
+  label: string;
+  done: boolean;
+}
+
+export interface MastermindGoal {
+  id: string;
+  title: string;
+  description: string;
+  horizon: GoalHorizon;
+  pillar: GoalPillar;
+  status: GoalStatus;
+  progress: number;
+  targetLabel?: string;
+  milestones: GoalMilestone[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type NoteTag = 'general' | 'idea' | 'reflection' | 'meeting' | 'personal';
+
+export interface DailyNoteCard {
+  id: string;
+  date: string; // YYYY-MM-DD
+  title: string;
+  content: string;
+  tag: NoteTag;
+  pinned?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DailyTodoItem {
+  id: string;
+  date: string; // YYYY-MM-DD
+  text: string;
+  done: boolean;
+  priority: 'high' | 'normal' | 'low';
+  createdAt: string;
+  completedAt?: string;
+}
+
+export interface NotesWorkspaceData {
+  dailyScratchpads: Record<string, string>;
+  notes: DailyNoteCard[];
+  todos: DailyTodoItem[];
+}
+
+export const GOAL_HORIZONS: {
+  id: GoalHorizon;
+  label: string;
+  shortLabel: string;
+  subtitle: string;
+  badge: string;
+}[] = [
+  {
+    id: '1y',
+    label: 'Within 1 Year',
+    shortLabel: '1 Year',
+    subtitle: 'Short-term execution targets & immediate breakthroughs',
+    badge: 'SHORT-TERM',
+  },
+  {
+    id: '5y',
+    label: 'Within 5 Years',
+    shortLabel: '5 Years',
+    subtitle: 'Mid-term compounding milestones & major life upgrades',
+    badge: 'MID-TERM',
+  },
+  {
+    id: '10y',
+    label: 'Within 10 Years',
+    shortLabel: '10 Years',
+    subtitle: 'Long-term sovereign vision & legacy objectives',
+    badge: 'LONG-TERM',
+  },
+];
+
+export const GOAL_PILLARS: {
+  id: GoalPillar;
+  label: string;
+  emoji: string;
+  accent: string;
+  softBg: string;
+  border: string;
+  placeholder: string;
+}[] = [
+  {
+    id: 'financial',
+    label: 'Financial',
+    emoji: '💰',
+    accent: '#f2c96b',
+    softBg: 'rgba(217, 164, 65, 0.11)',
+    border: 'rgba(217, 164, 65, 0.34)',
+    placeholder: 'e.g. Reach £10k MRR, save £50k...',
+  },
+  {
+    id: 'physical',
+    label: 'Physical',
+    emoji: '💪',
+    accent: '#6fd395',
+    softBg: 'rgba(72, 168, 111, 0.11)',
+    border: 'rgba(72, 168, 111, 0.34)',
+    placeholder: 'e.g. Train 4x/week, hit target weight...',
+  },
+  {
+    id: 'relationship',
+    label: 'Relationship',
+    emoji: '🤝',
+    accent: '#f0938c',
+    softBg: 'rgba(232, 121, 113, 0.11)',
+    border: 'rgba(232, 121, 113, 0.34)',
+    placeholder: 'e.g. Weekly family dinners, deep friendships...',
+  },
+  {
+    id: 'religious',
+    label: 'Religious',
+    emoji: '✨',
+    accent: '#b7a6eb',
+    softBg: 'rgba(150, 129, 204, 0.12)',
+    border: 'rgba(150, 129, 204, 0.36)',
+    placeholder: 'e.g. Daily devotion, study & service...',
+  },
+];
+
+export const GOAL_STATUS_META: Record<
+  GoalStatus,
+  { label: string; color: string; bg: string; border: string }
+> = {
+  not_started: {
+    label: 'Planned',
+    color: '#a69b88',
+    bg: 'rgba(166, 155, 136, 0.12)',
+    border: 'rgba(166, 155, 136, 0.28)',
+  },
+  in_progress: {
+    label: 'In Progress',
+    color: '#8cc0ff',
+    bg: 'rgba(88, 158, 255, 0.15)',
+    border: 'rgba(88, 158, 255, 0.38)',
+  },
+  achieved: {
+    label: 'Achieved',
+    color: '#6fd395',
+    bg: 'rgba(72, 168, 111, 0.16)',
+    border: 'rgba(72, 168, 111, 0.42)',
+  },
+};
+
+export function computeGoalProgress(goal: MastermindGoal): number {
+  if (goal.status === 'achieved') return 100;
+  if (goal.milestones && goal.milestones.length > 0) {
+    const done = goal.milestones.filter((m) => m.done).length;
+    return Math.round((done / goal.milestones.length) * 100);
+  }
+  return Math.max(0, Math.min(100, Math.round(goal.progress || 0)));
+}
+
 export interface MastermindData {
   schemaVersion?: number;
   activeSlotCap: number;
   projects: MastermindProject[];
   journal: JournalEntry[];
+  goals: MastermindGoal[];
+  notesWorkspace: NotesWorkspaceData;
   activityLog: Record<string, number>; // YYYY-MM-DD -> XP earned
   notionSync: NotionSyncState;
   updatedAt: string;
